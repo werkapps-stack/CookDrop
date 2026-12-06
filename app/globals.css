@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens from the spec ("Design system → Foundations").
+ * Component colours use shadcn's variable names so generated components pick them up.
+ */
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-fraunces);
+
+  /* Type scale (mobile): 32 / 24 / 20 / 17 / 15 / 13, body 17 px at 1.5 */
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-base: 17px;
+  --text-base--line-height: 1.5;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+:root {
+  --radius: 12px;
+
+  --background: #fbf8f3;
+  --foreground: #1f1b16;
+  --card: #ffffff;
+  --card-foreground: #1f1b16;
+  --popover: #ffffff;
+  --popover-foreground: #1f1b16;
+  --muted: #f3eee7;
+  --muted-foreground: #6b6259;
+  --secondary: #f3eee7;
+  --secondary-foreground: #1f1b16;
+  --accent: #f3eee7;
+  --accent-foreground: #1f1b16;
+
+  /* Brand tomato for decoration; buttons use the AA-safe shade (4.8:1 with white). See DECISIONS D12. */
+  --brand: #e4572e;
+  --primary: #c9461f;
+  --primary-foreground: #ffffff;
+
+  --success: #2f855a;
+  --warning: #c77d00;
+  --destructive: #c53030;
+
+  --border: #e8e1d7;
+  --input: #ddd4c8;
+  --ring: #c9461f;
+}
+
+/* Dark mode: buyer app and cook mode only (storefronts stay light). */
+.dark {
+  --background: #171411;
+  --foreground: #f3eee7;
+  --card: #221e1a;
+  --card-foreground: #f3eee7;
+  --popover: #221e1a;
+  --popover-foreground: #f3eee7;
+  --muted: #2c2722;
+  --muted-foreground: #b3a99e;
+  --secondary: #2c2722;
+  --secondary-foreground: #f3eee7;
+  --accent: #2c2722;
+  --accent-foreground: #f3eee7;
+  --border: #3a332c;
+  --input: #4a4139;
+  --ring: #e4572e;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-base text-foreground antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold tracking-tight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

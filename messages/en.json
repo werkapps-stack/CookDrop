@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "description": "Sell your recipes from your link in bio."
+  },
+  "common": {
+    "logIn": "Log in",
+    "logOut": "Log out",
+    "loading": "Loading…",
+    "tryAgain": "Try again"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "rateLimited": "Too many attempts. Please wait a bit and try again.",
+    "emailInvalid": "Enter a valid email address.",
+    "handleInvalid": "3–30 characters: lowercase letters, numbers, dots and underscores.",
+    "handleReserved": "That handle is reserved. Try another one.",
+    "handleTaken": "That handle is taken. Try another one.",
+    "displayNameRequired": "Enter the name your followers know you by.",
+    "alreadyCreator": "You already have a storefront.",
+    "linkInvalid": "This link has expired or was already used. Request a new one below."
+  },
+  "home": {
+    "title": "Sell your recipes from your link in bio",
+    "subtitle": "A storefront, a beautiful recipe app for your buyers and automatic payouts. Ready in under 30 minutes.",
+    "cta": "Start selling"
+  },
+  "login": {
+    "title": "Log in",
+    "subtitle": "We'll email you a link. No password needed.",
+    "emailLabel": "Email",
+    "submit": "Email me a link",
+    "sentTitle": "Check your email",
+    "sentBody": "We sent a link to {email}. It works for 24 hours, on any device.",
+    "useOtherEmail": "Use a different email"
+  },
+  "verify": {
+    "title": "Welcome back",
+    "body": "Tap below to finish logging in.",
+    "submit": "Continue"
+  },
+  "onboarding": {
+    "title": "Claim your link",
+    "subtitle": "This is the link you'll put in your bio.",
+    "handleLabel": "Your handle",
+    "displayNameLabel": "Your name",
+    "displayNameHint": "Shown on your storefront.",
+    "submit": "Claim my link"
+  },
+  "studio": {
+    "title": "Your studio",
+    "yourLink": "Your link"
+  },
+  "library": {
+    "title": "Your library",
+    "emptyTitle": "No cookbooks yet",
+    "emptyBody": "When you buy a cookbook, it shows up here."
+  },
+  "email": {
+    "magicLink": {
+      "subject": "Your {app} login link",
+      "preview": "Tap to log in to {app}",
+      "heading": "Log in to {app}",
+      "body": "Tap the button to log in. The link works for 24 hours and can be used once.",
+      "button": "Log in",
+      "ignore": "If you didn't ask for this, you can ignore this email."
+    }
+  }
+}

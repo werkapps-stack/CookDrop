@@ -1,0 +1,4 @@
+db/migrations
+.next
+package-lock.json
+*.md
