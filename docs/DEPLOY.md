@@ -58,6 +58,13 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `RESEND_API_KEY`, `EMAIL_FROM` | From Resend, with the domain verified |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | From Sentry (EU, de.sentry.io) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
+| `S3_ENDPOINT` | `https://fsn1.your-objectstorage.com` (the bucket's Hetzner location) |
+| `S3_REGION` | `fsn1` |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Hetzner Console → Object Storage → Security credentials (one key pair per environment) |
+| `S3_PUBLIC_BUCKET` | `cookdrop-staging-public` |
+| `NEXT_PUBLIC_ASSETS_URL` | `https://cookdrop-staging-public.fsn1.your-objectstorage.com` |
+
+**Photo bucket (once per environment):** create the bucket in the Hetzner Console, then run `node --env-file=.env scripts/storage-setup.ts` in the site directory. It sets the policy that makes objects publicly readable (the bucket can't be listed). Only recipe photos, covers and avatars go here; PDFs (M5) use a separate private bucket.
 
 The app refuses to start and lists anything missing or invalid.
 

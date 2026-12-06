@@ -92,6 +92,18 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **UI kit:** shadcn's current default (`base-nova`, built on Base UI). Links styled as buttons use `buttonVariants` on a real `<Link>`, so screen readers announce them as links.
 - **Supply chain:** npm 11 blocks install scripts unless approved. Approved: esbuild, @swc/core, @parcel/watcher, fsevents. Denied: core-js (banner only). CI fails on high-severity advisories in production dependencies; the remaining moderate advisory sits in `drizzle-kit`'s bundled esbuild dev server, which we never run.
 
+## D13. Recipes and storefront (M2, 2026-12-06)
+
+- **Object storage:** S3 API everywhere. Hetzner Object Storage in production, SeaweedFS (`weed mini`) locally and in CI. MinIO is deprecated with an archived upstream.
+- **Photos:** one WebP master per upload (auto-rotated, EXIF stripped, max 1600 px, under 300 KB). 4:5, 16:9 and square crops happen at display time. Inputs accept JPEG/PNG/WebP only, so iOS converts HEIC before upload (prebuilt sharp can't decode HEIC). Uploads are rate-limited (60/hour) and paths are `<creator id>/<kind>/<uuid>.webp`. The DAL refuses any image path outside the creator's own folder. A replaced photo is deleted. Placeholders are a flat colour until M8 adds blur.
+- **Reordering:** accessible move up/down buttons instead of a drag library. They work with thumbs, keyboard and screen readers.
+- **Creators are `active` once they claim a handle** ("live in under 30 minutes"). Admins can suspend them in M6. Publishing isn't gated until M3 adds "payouts ready".
+- **Public access in M2:** anonymous visitors see published products of active creators. Locked recipes expose card fields only (title, photo, times, diets). The full recipe is served only for a published preview recipe of a live product. DB tests check this directly. `has_recipe_access()` arrives with entitlements in M4.
+- **Max 3 preview recipes per product.** Products need at least one published recipe to go live. Only drafts can be deleted; anything that was live is archived instead.
+- **Caching:** public pages load through `'use cache'` functions (`app/c/data.ts`) tagged `handle:<handle>` and `creator:<id>`. Studio actions call `updateTag`, so edits and unpublishing show at once. URL params are validated before reaching the database.
+- **Brand colour** is darkened automatically to reach AA contrast with white text and applied as `--primary` on the creator's pages.
+- **Deferred:** bulk recipe actions (not needed at launch).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

@@ -61,7 +61,51 @@ docs/DEPLOY.md              Ploi setup and deploy script
 
 ---
 
-## Current milestone: M1 Foundation
+## Current milestone: M3 (plan written when it starts)
+
+---
+
+## Done
+
+### M2 Recipes and storefront (2026-12-06)
+
+**Goal:** a creator builds recipes and a product in the studio and publishes them; anyone can browse `/@handle` and the product page, open preview recipes and see locked recipes as photo and title only. No Stripe yet: the buy button is visible but not active.
+
+#### Decisions (logged as D13 in DECISIONS.md)
+
+- Local and CI object storage: **SeaweedFS** (S3 API). MinIO is deprecated with an archived upstream.
+- Photos: one WebP master per upload (auto-rotated, EXIF stripped, max 1600 px, under 300 KB). The 4:5 and 16:9 crops are applied when displayed (centre crop), not stored twice. File inputs accept JPEG/PNG/WebP, so iOS converts HEIC to JPEG before upload (prebuilt sharp can't decode HEIC).
+- Reordering uses accessible move up/down buttons instead of a drag library: works with thumbs, keyboard and screen readers.
+- Creators are `active` once they claim a handle ("live in under 30 minutes without our help"); admins can suspend in M6.
+- Publishing isn't gated yet; M3 adds the "payouts ready" requirement.
+- Recipe access in M2: the owner, or anyone for a preview recipe of a published product. `has_recipe_access()` arrives with entitlements in M4.
+- Products allow at most 3 preview recipes.
+- Caching: public pages load data through cached components tagged `creator:<id>`. Every studio change calls `updateTag` for that creator.
+
+#### Files
+
+- **DB:** `db/schema.ts` adds `recipes`, `products`, `product_recipes` (+ `products.updated_at`); migration `0001_m2_recipes_products`.
+- **Pure logic (`lib/recipes`):** `amount.ts` (parse `1/2`, `1 1/2`, `0,5`, `½`; format), `parse.ts` (ingredient lines and pasted blocks, group headers), `timer.ts` (detect "bake 25 minutes"), `group.ts` (flat ingredients ↔ groups); `lib/slug.ts`, `lib/color.ts` (AA-safe brand colour).
+- **Schemas:** `lib/schemas/recipe.ts`, `product.ts`, `profile.ts`, plus `publishProblems()` for recipes.
+- **Storage:** `lib/storage.ts` (S3 put/delete/public URL), `lib/images.ts` (sharp pipeline), `scripts/storage-setup.ts` (create bucket, public read).
+- **DAL:** `lib/dal/recipes.ts`, `products.ts`, `profile.ts` (owner CRUD, all scoped to the viewer's creator), `public.ts` (storefront, product page, preview recipe: public columns only for locked recipes).
+- **Studio** (`app/studio/(app)/…` with bottom nav on mobile, side nav from 1024 px): recipes list (search, status filter), recipe editor (autosave every 3 s, paste-to-parse, timers, publish toggle, live preview: side by side on desktop, tab on mobile), products list and editor (recipes, order, previews, price, publish), profile editor (photos, bio, socials, brand colour, handle).
+- **Public:** `app/c/[handle]` storefront, `app/c/[handle]/[product]` product page (sticky buy button, FAQ, locked grid), `app/c/[handle]/[product]/r/[recipe]` preview recipe, friendly 404s.
+- **Shared components (`components/recipe`):** recipe card, product card, recipe view (used by the editor preview, the public preview and later the vault).
+
+#### Tests
+
+- **Unit:** amount parsing and formatting, line and block parser, timer detection, grouping, slugs, colour contrast, schemas, publish rules.
+- **DB:** access matrix for anonymous, other creator and owner; locked recipes never return ingredients or steps; recipes from another creator can't be added to a product; a draft product is invisible.
+- **E2E (iPhone 14 + desktop):** a creator creates, edits, reorders and publishes recipes and a product with a photo; logged out, the storefront and product page render with no horizontal scroll; a preview opens; a locked recipe can't be opened.
+
+#### Acceptance (from spec)
+
+- [x] A creator can create, edit, reorder and publish recipes and a product (E2E, both device profiles)
+- [x] `/@handle` and the product page render correctly at 375 px and 1280 px (E2E checks no horizontal scroll)
+- [x] A logged-out user cannot fetch a locked recipe's ingredients or steps (DB tests call the DAL directly; E2E checks the page and a guessed URL)
+
+### M1 Foundation (2026-12-06)
 
 **Goal:** a deployed, CI-checked app on `staging.cookdrop.app` where a user can sign in by magic link, sign out and claim a creator handle.
 
