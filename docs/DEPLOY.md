@@ -1,0 +1,93 @@
+# Deploying Cookdrop on Ploi
+
+How to set up `staging.cookdrop.app` (and later production) on a Ploi-managed Hetzner server. Decisions behind this are in `DECISIONS.md` (D1, D8, D9). Steps marked **(Ploi UI)** are done in the Ploi dashboard; check the exact menu names there, as Ploi's UI changes over time.
+
+## 1. Server
+
+1. **(Ploi UI)** Connect your Hetzner Cloud API token, then create a server: Germany (Nuremberg or Falkenstein), Ubuntu LTS, **8 GB RAM**, type "Server" with **PostgreSQL** (latest) and **Node.js 24**. No PHP or MySQL needed.
+2. **(Ploi UI)** Firewall: allow only 22, 80, 443. Enable automatic security updates and fail2ban if not on by default.
+3. **(Ploi UI)** SSH: keys only (password login off).
+
+## 2. Database
+
+SSH into the server and run the setup script once per environment, as the Postgres superuser. Use long random passwords (`openssl rand -base64 24`) and keep them for step 4.
+
+```sh
+cd /home/ploi/staging.cookdrop.app   # after the site exists (step 3)
+sudo -u postgres psql -v db=cookdrop_staging -v owner_pw='OWNER_PASSWORD' -v app_pw='APP_PASSWORD' \
+  -f scripts/db-setup.sql postgres
+```
+
+Postgres must listen on localhost only (Ploi's default). Don't open port 5432 in the firewall.
+
+## 3. Site
+
+1. **(Ploi UI)** Create site `staging.cookdrop.app`, project type **Node.js**, linked to the GitHub repo, branch `main`.
+2. DNS: `A staging → <server IP>`. **(Ploi UI)** Issue a Let's Encrypt certificate.
+3. **(Ploi UI)** Daemon (supervisor) running in the site directory: `npm run start -- -p 3000`, as user `ploi`.
+4. **nginx**: proxy to `127.0.0.1:3000`. The site's nginx config must include:
+
+```nginx
+client_max_body_size 12m;
+
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Overwrite, never append: the app trusts X-Real-IP for rate limits.
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
+
+Security headers come from the app (`next.config.ts`); don't add them in nginx too.
+
+## 4. Environment
+
+**(Ploi UI)** Edit the site's `.env` with every name in `.env.example`:
+
+| Name | Staging value |
+|---|---|
+| `NEXT_PUBLIC_APP_URL` | `https://staging.cookdrop.app` |
+| `DATABASE_URL` | `postgres://cookdrop_app:APP_PASSWORD@localhost:5432/cookdrop_staging` |
+| `DATABASE_MIGRATE_URL` | `postgres://cookdrop_owner:OWNER_PASSWORD@localhost:5432/cookdrop_staging` |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (different per environment) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | From Resend, with the domain verified |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | From Sentry (EU, de.sentry.io) |
+| `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
+
+The app refuses to start and lists anything missing or invalid.
+
+## 5. Deploy script
+
+**(Ploi UI)** Replace the site's deploy script with:
+
+```sh
+cd {SITE_DIRECTORY}
+git pull origin {BRANCH}
+npm ci
+npm run db:migrate
+npm run build
+# Then restart the daemon from step 3.3. Ploi shows the exact restart command for it,
+# e.g. sudo supervisorctl restart <daemon-name>:*
+```
+
+**(Ploi UI)** Turn off "auto deploy on push". Copy the site's deploy webhook URL into GitHub: repo → Settings → Environments → `staging` → secret `PLOI_STAGING_DEPLOY_WEBHOOK`. CI then deploys only after every check passes.
+
+## 6. Backups
+
+1. Create a Hetzner Object Storage bucket `cookdrop-private` (Germany) and an access key.
+2. **(Ploi UI)** Add it as a backup destination (S3-compatible), then schedule a database backup of `cookdrop_staging` every 6 hours, keeping 14 days.
+3. **(Hetzner)** Enable weekly server backups.
+4. Before go-live (M6): restore a backup into a scratch database and check it.
+
+## 7. Scheduled jobs (from M3 on)
+
+**(Ploi UI)** Scheduler entries call the app with the shared secret:
+
+```sh
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://staging.cookdrop.app/api/cron/<job>
+```
