@@ -1,39 +1,59 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { StudioPage, PageHeader } from '@/components/page-header'
 import { PageSkeleton } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
+import { buttonVariants } from '@/components/ui/button'
 import { APP_DOMAIN } from '@/lib/config'
 import { requireCreator } from '@/lib/dal/creators'
+import { createRecipeAction } from '../actions'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('studio'))('title') }
 }
 
-export default function StudioPage() {
+export default function StudioHomePage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Studio />
+      <StudioHome />
     </Suspense>
   )
 }
 
-/** M1 placeholder: the setup checklist and stats arrive in later milestones. */
-async function Studio() {
+/** Setup checklist and sales stats arrive with payouts (M3) and orders (M4). */
+async function StudioHome() {
   const { creator } = await requireCreator('/studio')
   const t = await getTranslations('studio')
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl">{t('title')}</h1>
-        <SignOutButton />
-      </header>
+    <StudioPage>
+      <PageHeader title={t('title')} action={<SignOutButton />} />
       <section className="rounded-xl bg-card p-6 shadow-card">
         <p className="text-sm text-muted-foreground">{t('yourLink')}</p>
         <p className="mt-1 text-lg font-semibold break-all" data-testid="creator-link">
           {APP_DOMAIN}/@{creator.handle}
         </p>
+        <Link href={`/@${creator.handle}`} className={`${buttonVariants({ variant: 'outline', size: 'sm' })} mt-4`}>
+          {t('viewStorefront')}
+        </Link>
       </section>
-    </main>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl">{t('quickActions')}</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <form action={createRecipeAction}>
+            <button type="submit" className={`${buttonVariants({ size: 'lg' })} w-full`}>
+              {t('newRecipe')}
+            </button>
+          </form>
+          <Link href="/studio/products/new" className={`${buttonVariants({ variant: 'outline', size: 'lg' })} w-full`}>
+            {t('newProduct')}
+          </Link>
+          <Link href="/studio/profile" className={`${buttonVariants({ variant: 'outline', size: 'lg' })} w-full`}>
+            {t('editProfile')}
+          </Link>
+        </div>
+      </section>
+    </StudioPage>
   )
 }

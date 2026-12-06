@@ -1,0 +1,101 @@
+'use server'
+
+import { randomUUID } from 'node:crypto'
+import { updateTag } from 'next/cache'
+import { redirect } from 'next/navigation'
+import type { ActionResult } from '@/lib/action-result'
+import { tags } from '@/lib/cache-tags'
+import { requireCreator } from '@/lib/dal/creators'
+import { deleteDraftProduct, saveProduct, setProductStatus } from '@/lib/dal/products'
+import { saveProfile } from '@/lib/dal/profile'
+import { rateLimit } from '@/lib/dal/rate-limit'
+import { createRecipe, deleteRecipe, saveRecipe } from '@/lib/dal/recipes'
+import { toWebp } from '@/lib/images'
+import type { ProductInput } from '@/lib/schemas/product'
+import type { ProfileInput } from '@/lib/schemas/profile'
+import type { RecipeInput } from '@/lib/schemas/recipe'
+import { putPublicObject } from '@/lib/storage'
+
+/**
+ * Every studio mutation. Each action re-checks the session (never trusts the page that called it),
+ * delegates to the DAL and refreshes the creator's public pages.
+ */
+
+const IMAGE_KINDS = new Set(['recipe', 'product', 'avatar', 'cover'])
+
+export async function uploadImage(formData: FormData): Promise<ActionResult<string>> {
+  const { creator } = await requireCreator('/studio')
+  const kind = String(formData.get('kind'))
+  const file = formData.get('file')
+  if (!IMAGE_KINDS.has(kind) || !(file instanceof File)) return { ok: false, error: 'imageType' }
+  if (!(await rateLimit(`upload:${creator.id}`, 60, 60 * 60))) return { ok: false, error: 'rateLimited' }
+
+  const image = await toWebp(Buffer.from(await file.arrayBuffer()))
+  if (!image.ok) return image
+  const path = `${creator.id}/${kind}/${randomUUID()}.webp`
+  await putPublicObject(path, image.data, 'image/webp')
+  return { ok: true, data: path }
+}
+
+// ── Recipes ──
+
+export async function createRecipeAction(): Promise<void> {
+  const { creator } = await requireCreator('/studio/recipes')
+  const id = await createRecipe(creator)
+  redirect(`/studio/recipes/${id}`)
+}
+
+export async function saveRecipeAction(id: string, input: RecipeInput): Promise<ActionResult> {
+  const { creator } = await requireCreator('/studio/recipes')
+  const result = await saveRecipe(creator, id, input)
+  if (!result.ok) return { ok: false, error: result.error, details: 'problems' in result ? result.problems : undefined }
+  updateTag(tags.creator(creator.id))
+  return { ok: true }
+}
+
+export async function deleteRecipeAction(id: string): Promise<void> {
+  const { creator } = await requireCreator('/studio/recipes')
+  await deleteRecipe(creator, id)
+  updateTag(tags.creator(creator.id))
+  redirect('/studio/recipes')
+}
+
+// ── Products ──
+
+export async function saveProductAction(id: string | null, input: ProductInput): Promise<ActionResult> {
+  const { creator } = await requireCreator('/studio/products')
+  const result = await saveProduct(creator, id, input)
+  if (!result.ok) return result
+  updateTag(tags.creator(creator.id))
+  if (!id) redirect(`/studio/products/${result.id}`)
+  return { ok: true }
+}
+
+export async function setProductStatusAction(
+  id: string,
+  status: 'draft' | 'published' | 'archived',
+): Promise<ActionResult> {
+  const { creator } = await requireCreator('/studio/products')
+  const result = await setProductStatus(creator, id, status)
+  if (!result.ok) return result
+  updateTag(tags.creator(creator.id))
+  return { ok: true }
+}
+
+export async function deleteProductAction(id: string): Promise<void> {
+  const { creator } = await requireCreator('/studio/products')
+  await deleteDraftProduct(creator, id)
+  redirect('/studio/products')
+}
+
+// ── Profile ──
+
+export async function saveProfileAction(input: ProfileInput): Promise<ActionResult> {
+  const { creator } = await requireCreator('/studio/profile')
+  const result = await saveProfile(creator, input)
+  if (!result.ok) return result
+  updateTag(tags.creator(creator.id))
+  updateTag(tags.handle(creator.handle))
+  updateTag(tags.handle(result.handle))
+  return { ok: true }
+}
