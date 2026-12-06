@@ -15,6 +15,13 @@ const schema = z.object({
   EMAIL_FROM: z.string().min(3),
   // Without a key, emails go to the local outbox (development and E2E test builds only).
   RESEND_API_KEY: isDeployed ? z.string().startsWith('re_') : z.string().optional(),
+  // Object storage (S3 API): Hetzner Object Storage in production, SeaweedFS locally and in CI.
+  S3_ENDPOINT: z.url(),
+  S3_REGION: z.string().min(1),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_PUBLIC_BUCKET: z.string().min(3),
+  NEXT_PUBLIC_ASSETS_URL: z.url(),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
 })
