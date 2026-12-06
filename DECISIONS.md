@@ -1,0 +1,98 @@
+# Decisions
+
+Changes to the spec (`Cookdrop.app — Implementation Spec for Claude.md`). Where this file and the spec disagree, this file wins. Newest decisions at the bottom.
+
+## D1. Hosting: everything on one Ploi-managed server (2026-12-06)
+
+- **Server:** Hetzner Cloud, Germany (Nuremberg or Falkenstein), Ubuntu LTS, provisioned by Ploi. **8 GB RAM** (shared vCPU, about €10–15/month), not 4 GB: Postgres, the Node app and `next build` all run on the same machine.
+- **Runs on the server:** nginx (TLS via Let's Encrypt, reverse proxy), Node 24 LTS running `next start` as a Ploi daemon, PostgreSQL (latest stable). Not the `standalone` output: the server builds the app and already has `node_modules`, so standalone would only add asset-copying steps to the deploy script.
+- **Object storage:** Hetzner Object Storage (S3 API, Germany). Two buckets: `cookdrop-public` (avatars, covers, recipe photos) and `cookdrop-private` (cached PDFs, DB backups). Local disk holds no user data.
+- **Environments:** local (any Postgres 17, set up with `scripts/db-setup.sql`; object storage arrives in M2), `staging.cookdrop.app` (Stripe test mode, the milestone "preview URL"), production later.
+- **Replaces:** Vercel and Supabase. Data stays in Germany. Processors for the privacy policy: Hetzner, Ploi, Stripe, Resend, PostHog, Sentry, Anthropic.
+
+## D2. Data layer: Drizzle ORM + postgres.js
+
+- Schema written in TypeScript (`db/schema.ts`), the single source for both SQL migrations and TS types. No type-generation step.
+- SQL that Drizzle can't express (citext, `has_recipe_access()`, the full-text search column, the rate-limit function) goes in custom migrations in the same folder.
+- One migration per milestone (squash before merging the milestone).
+- Two Postgres roles: `cookdrop_owner` runs migrations; `cookdrop_app` can only read and write rows (no DDL, no superuser). Postgres listens on localhost only.
+- Real transactions via `db.transaction()` for webhook writes (order + entitlement + event marked processed, all atomic).
+
+## D3. Access control: one Data Access Layer (DAL) instead of RLS
+
+- The browser never talks to the database, so RLS's main job (protecting a public DB API) doesn't apply. Emulating `auth.uid()` per request on pooled connections adds a transaction to every query and is easy to get subtly wrong.
+- **Rule:** only `lib/dal/*` imports `lib/db`. An ESLint `no-restricted-imports` rule enforces it, and every DAL file starts with `import 'server-only'`.
+- Every DAL read takes `viewer` (`null` for anonymous) and enforces the spec's RLS table in code.
+- Paid recipe content (ingredients, steps, nutrition) is selected in exactly one function, `getRecipeForViewer(viewer, id)`, gated by the SQL function `has_recipe_access(recipe_id, user_id)`. Search uses the same function. Public pages use DAL functions that select public columns only.
+- **Tests:** the spec's RLS test matrix (anonymous, buyer, other buyer, creator, other creator, admin) runs against the DAL functions on a real Postgres.
+
+## D4. Auth: Better Auth with the magic-link plugin
+
+- Magic links only, no passwords. Sessions are stored in the DB; cookies are HTTP-only, Secure, SameSite=Lax.
+- Better Auth's `user` table replaces `profiles`. Extra fields `role`, `locale`, `stripe_customer_id` are declared `input: false`, so the role can only be set by SQL.
+- Links are single-use, expire after 24 h (spec) and are token-based (no PKCE), so a link requested in the Instagram browser still works when opened in Mail, Safari or on another device.
+- **Success-page auto sign-in reuses the same mechanism:** atomically claim `orders.signin_used_at`, issue a one-time magic-link token server-side, redirect to its verify URL. Login has one code path.
+
+## D5. One email system
+
+All mail, magic links included, is React Email sent via Resend. No auth-provider templates.
+
+## D6. Rate limits in Postgres
+
+A `rate_limits` table and an atomic upsert function behind one `rateLimit(key, limit, windowSeconds)` helper. No Redis.
+
+## D7. Scheduled jobs
+
+Ploi scheduler calls `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/<job>`. Jobs: payout-setup reminder, weekly subscriber digest.
+
+## D8. CI/CD
+
+GitHub Actions on every push: lint, type check, unit, DB/DAL tests and end-to-end tests (Postgres and MinIO as services). On a green `main`, Actions calls Ploi's deploy webhook for staging. Production deploys are manual in Ploi.
+
+Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sentry source maps), then restart the daemon. Full setup in `docs/DEPLOY.md`. Dependency updates come from Dependabot (built into GitHub, unlike Renovate).
+
+## D9. Server hardening and backups
+
+- Firewall: 22/80/443 only. SSH keys only. Unattended security upgrades, fail2ban. The app runs as a non-root user.
+- Secrets only in Ploi's env editor. They are validated with Zod at boot, and the app refuses to start if any are missing.
+- nginx `client_max_body_size 12m`; Next.js Server Actions `bodySizeLimit: '10mb'` (default is 1 MB).
+- Security headers (CSP, HSTS, frame options) are set only in `next.config`; nginx does TLS and proxying only.
+- **Backups:** Ploi database backups every 6 h to `cookdrop-private`, 14-day retention, plus weekly Hetzner server snapshots. A restore is tested once before go-live (M6).
+
+## D10. Spec simplifications
+
+1. Drop `PLATFORM_FEE_BPS`; the `creators.fee_bps` default (1000) is the only source.
+2. Drop `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`; hosted Checkout needs no Stripe.js. CSP allows `checkout.stripe.com` redirects only.
+3. Replace `charges_enabled` and `payouts_enabled` with one `creators.payouts_ready` flag. Recipient accounts never take charges; the flag is derived from the `stripe_transfers` capability being active and no requirements being due.
+4. No job queue; webhooks are processed inline inside one DB transaction.
+5. The product-page funnel (views → checkouts → sales) comes from PostHog, so no new table.
+6. Service worker via Serwist (`next-pwa` is unmaintained).
+7. Seed written in TypeScript (`db/seed.ts`) so it shares the schema types.
+
+## D11. Spec gap fixes
+
+- `order_status` gains `pending` and `failed` (the webhook table uses both).
+- **Webhook idempotency:** skip an event only if its `processed_at` is set. On a processing error, store `error`, return 500 and let Stripe retry.
+- **Out-of-order events:** subscription handlers create-or-update by `stripe_subscription_id`, so `invoice.paid` may arrive before `checkout.session.completed`.
+- **New columns:** `creators.country`, `creators.notify_on_sale` (default true), `creators.link_copied_at`, `creators.payout_reminder_sent_at`, `orders.buyer_country`, `orders.withdrawal_waiver_at`, `products.updated_at`, `recipes.search` (generated tsvector + GIN index).
+- **PDF cache key:** the greatest of `products.updated_at` and the `updated_at` of every included recipe.
+- **New table:** `content_reports` (reporter email, product id, reason, status, created_at) for the admin moderation queue.
+- **New route:** `/api/stripe/connect-webhook` for Accounts v2 thin events (separate signing secret).
+- **Env changes:** added `DATABASE_URL`, `DATABASE_MIGRATE_URL`, `BETTER_AUTH_SECRET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BUCKET`, `S3_PRIVATE_BUCKET`, `NEXT_PUBLIC_ASSETS_URL`, `CRON_SECRET`, `SENTRY_AUTH_TOKEN`. Removed the Supabase variables and the two from D10.
+
+## D12. Build-time findings (M1, 2026-12-06)
+
+- **Runtime:** Node 24 LTS everywhere (`.nvmrc`). Node 23 is end-of-life and Vitest 5 refuses it.
+- **Next.js 16.5 with Cache Components** (the scaffold default). Pages that read the session render inside `<Suspense>`; their redirect to login streams in. Access checks live in pages, Server Actions and the DAL, never in layouts (layouts don't re-run on client navigation).
+- **CSP without nonces:** nonces force every page to render dynamically, which conflicts with prerendered storefronts. So `script-src` allows `'unsafe-inline'` and otherwise only our own origin plus the listed services. `upgrade-insecure-requests` and HSTS apply only when the app URL is HTTPS (WebKit breaks on them over `http://localhost`).
+- **Accent colour contrast:** the spec's tomato `#E4572E` scores 3.68:1 with white text, below AA. Applying the spec's own "darken automatically" rule, buttons use `#C9461F` (4.80:1); `#E4572E` stays as the decorative brand colour. Warning amber `#C77D00` (3.30:1) is for icons and borders, never for text.
+- **No public auth API:** Better Auth runs only through `auth.api` in three Server Actions (request link, verify, sign out). There is no `/api/auth/*` route.
+- **Magic link opens our page, and signing in needs one tap.** Email security scanners that pre-open links would otherwise use up the single-use token. Tokens are stored hashed. Sessions last 60 days.
+- **E2E runs a production build** on the `cookdrop_test` database. `E2E_TEST_MODE=true` is the only way a production build may send mail to `.outbox/` instead of Resend.
+- **UI kit:** shadcn's current default (`base-nova`, built on Base UI). Links styled as buttons use `buttonVariants` on a real `<Link>`, so screen readers announce them as links.
+- **Supply chain:** npm 11 blocks install scripts unless approved. Approved: esbuild, @swc/core, @parcel/watcher, fsevents. Denied: core-js (banner only). CI fails on high-severity advisories in production dependencies; the remaining moderate advisory sits in `drizzle-kit`'s bundled esbuild dev server, which we never run.
+
+## Open: needs the user
+
+- Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
+- Legal page details (Impressum, VAT ID, address).
