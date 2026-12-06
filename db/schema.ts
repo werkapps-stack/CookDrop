@@ -8,10 +8,13 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { Ingredient, Nutrition, Step } from '@/lib/schemas/recipe'
 
 /** Case-insensitive text (Postgres citext extension, created in the first migration). */
 const citext = customType<{ data: string }>({ dataType: () => 'citext' })
@@ -25,6 +28,9 @@ const updatedAt = () =>
 
 export const userRole = pgEnum('user_role', ['buyer', 'creator', 'admin'])
 export const creatorStatus = pgEnum('creator_status', ['pending', 'active', 'suspended'])
+export const productType = pgEnum('product_type', ['cookbook', 'subscription'])
+export const productStatus = pgEnum('product_status', ['draft', 'published', 'archived'])
+export const billingInterval = pgEnum('billing_interval', ['month', 'year'])
 
 // ── Auth (Better Auth core tables; `user` replaces the spec's `profiles`, DECISIONS D4) ──
 
@@ -117,7 +123,8 @@ export const creators = pgTable(
     stripeAccountId: text().unique(),
     payoutsReady: boolean().notNull().default(false),
     feeBps: integer().notNull().default(1000),
-    status: creatorStatus().notNull().default('pending'),
+    // Live once a handle is claimed; admins can suspend (DECISIONS D13).
+    status: creatorStatus().notNull().default('active'),
     notifyOnSale: boolean().notNull().default(true),
     linkCopiedAt: timestamp({ withTimezone: true }),
     payoutReminderSentAt: timestamp({ withTimezone: true }),
@@ -128,6 +135,84 @@ export const creators = pgTable(
     check('creators_bio_length', sql`char_length(${t.bio}) <= 300`),
     check('creators_fee_bps_range', sql`${t.feeBps} between 0 and 5000`),
   ],
+)
+
+// ── Recipes and products ──
+
+const textArray = () =>
+  text()
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`)
+
+export const recipes = pgTable(
+  'recipes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    creatorId: uuid()
+      .notNull()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    slug: text().notNull(),
+    description: text(),
+    photoPath: text(),
+    servings: integer().notNull().default(2),
+    prepMinutes: integer(),
+    cookMinutes: integer(),
+    ingredients: jsonb().$type<Ingredient[]>().notNull().default([]),
+    steps: jsonb().$type<Step[]>().notNull().default([]),
+    nutrition: jsonb().$type<Nutrition>(),
+    tags: textArray(),
+    diets: textArray(),
+    reelUrl: text(),
+    isPublished: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique().on(t.creatorId, t.slug), check('recipes_servings_range', sql`${t.servings} between 1 and 50`)],
+)
+
+export const products = pgTable(
+  'products',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    creatorId: uuid()
+      .notNull()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    type: productType().notNull(),
+    title: text().notNull(),
+    slug: text().notNull(),
+    description: text(),
+    coverPath: text(),
+    priceCents: integer().notNull(),
+    currency: text().notNull().default('eur'),
+    interval: billingInterval(),
+    stripeProductId: text(),
+    stripePriceId: text(),
+    status: productStatus().notNull().default('draft'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique().on(t.creatorId, t.slug),
+    check('products_price_min', sql`${t.priceCents} >= 100`),
+    check('products_interval_matches_type', sql`(${t.type} = 'subscription') = (${t.interval} is not null)`),
+  ],
+)
+
+export const productRecipes = pgTable(
+  'product_recipes',
+  {
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    recipeId: uuid()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    position: integer().notNull().default(0),
+    isPreview: boolean().notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.recipeId] }), index().on(t.recipeId)],
 )
 
 // ── Infrastructure ──

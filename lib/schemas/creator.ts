@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { RESERVED_HANDLES } from '@/lib/config'
 
+export const HANDLE_PATTERN = /^[a-z0-9._]{3,30}$/
+
 // Messages are keys under "errors" in messages/*.json.
 export const handleSchema = z
   .string()
@@ -10,7 +12,7 @@ export const handleSchema = z
   .pipe(
     z
       .string()
-      .regex(/^[a-z0-9._]{3,30}$/, 'handleInvalid')
+      .regex(HANDLE_PATTERN, 'handleInvalid')
       .refine((h) => !RESERVED_HANDLES.has(h), 'handleReserved'),
   )
 
