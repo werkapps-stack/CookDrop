@@ -25,7 +25,8 @@ const csp = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Server actions redirect to Stripe-hosted onboarding and the Express Dashboard (D14).
+  "form-action 'self' https://connect.stripe.com",
   ...(isHttps ? ['upgrade-insecure-requests'] : []),
 ].join('; ')
 

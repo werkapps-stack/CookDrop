@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { setPayoutStatusFor } from '../helpers/db'
 import { expect, logIn, randomIp, test, uniqueEmail, uniqueHandle } from './fixtures'
 
 /** Server work (image processing, handle claim) can take a while when the suite runs in parallel. */
@@ -74,6 +75,13 @@ test('a creator builds a cookbook and visitors can browse it', async ({ page, br
   await page.getByRole('button', { name: 'Create product' }).click()
   await expect(page).toHaveURL(/\/studio\/products\/[0-9a-f-]{36}$/)
 
+  // Publishing waits for payouts, and says where to set them up.
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Set up payouts before publishing.' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Payouts' }).last()).toHaveAttribute('href', '/studio/payouts')
+  await expect(page.getByTestId('product-status')).toHaveText('Draft: only you can see it')
+
+  await setPayoutStatusFor(handle, 'ready')
   await page.getByRole('button', { name: 'Publish' }).click()
   await expect(page.getByTestId('product-status')).toHaveText('Live on your storefront')
 

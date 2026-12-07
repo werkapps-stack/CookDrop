@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { BookOpen, House, Package, UserRound } from 'lucide-react'
+import { BookOpen, House, Package, UserRound, Wallet } from 'lucide-react'
 import { APP_NAME } from '@/lib/config'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +11,7 @@ const items = [
   { href: '/studio', key: 'home', icon: House },
   { href: '/studio/recipes', key: 'recipes', icon: BookOpen },
   { href: '/studio/products', key: 'products', icon: Package },
+  { href: '/studio/payouts', key: 'payouts', icon: Wallet },
   { href: '/studio/profile', key: 'profile', icon: UserRound },
 ] as const
 
@@ -30,7 +31,7 @@ export function StudioNavLinks({ isActive = () => false }: { isActive?: (href: s
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:border-t-0 lg:border-r lg:pb-0"
     >
       <p className="hidden px-6 py-6 font-heading text-xl font-bold text-brand lg:block">{APP_NAME}</p>
-      <ul className="grid grid-cols-4 lg:flex lg:flex-col lg:gap-1 lg:px-3">
+      <ul className="grid grid-cols-5 lg:flex lg:flex-col lg:gap-1 lg:px-3">
         {items.map(({ href, key, icon: Icon }) => (
           <li key={href}>
             <Link

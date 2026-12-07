@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
@@ -37,9 +38,11 @@ export function ProductEditor({
   const t = useTranslations('productEditor')
   const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors')
+  const tNav = useTranslations('studio.nav')
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [serverError, setServerError] = useState<string | null>(null)
+  // Errors show where the action was taken: publishing at the top, saving by the Save button.
+  const [error, setError] = useState<{ from: 'status' | 'save'; key: string } | null>(null)
   const [saved, setSaved] = useState(false)
   const [slugTouched, setSlugTouched] = useState(id !== null)
   const form = useForm<ProductInput>({ resolver: zodResolver(productSchema), defaultValues: initial })
@@ -52,17 +55,29 @@ export function ProductEditor({
   const available = recipes.filter((r) => !selected.some((s) => s.recipeId === r.id))
   const previewCount = selected.filter((s) => s.isPreview).length
 
-  const run = (action: () => Promise<{ ok: boolean; error?: string }>) =>
+  const run = (from: 'status' | 'save', action: () => Promise<{ ok: boolean; error?: string }>) =>
     startTransition(async () => {
-      setServerError(null)
+      setError(null)
       setSaved(false)
       const result = await action()
-      if (!result.ok) return setServerError(result.error ?? 'generic')
-      setSaved(true)
+      if (!result.ok) return setError({ from, key: result.error ?? 'generic' })
+      setSaved(from === 'save')
       router.refresh()
     })
+  const setStatus = (status: Status) => run('status', () => setProductStatusAction(id!, status))
+  const errorFrom = (from: 'status' | 'save') =>
+    error?.from === from && (
+      <p role="alert" className="text-sm text-destructive">
+        {tErrors(error.key)}{' '}
+        {error.key === 'payoutsNotReady' && (
+          <Link href="/studio/payouts" className="font-medium underline underline-offset-4">
+            {tNav('payouts')}
+          </Link>
+        )}
+      </p>
+    )
 
-  const onSave = form.handleSubmit((values) => run(() => saveProductAction(id, values)))
+  const onSave = form.handleSubmit((values) => run('save', () => saveProductAction(id, values)))
   const fieldError = (key: keyof ProductInput) => formState.errors[key]?.message as string | undefined
 
   return (
@@ -74,35 +89,22 @@ export function ProductEditor({
           </p>
           <div className="flex flex-wrap gap-2">
             {status !== 'published' && (
-              <Button
-                type="button"
-                disabled={pending}
-                onClick={() => run(() => setProductStatusAction(id, 'published'))}
-              >
+              <Button type="button" disabled={pending} onClick={() => setStatus('published')}>
                 {t('publish')}
               </Button>
             )}
             {status === 'published' && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={() => run(() => setProductStatusAction(id, 'draft'))}
-              >
+              <Button type="button" variant="outline" disabled={pending} onClick={() => setStatus('draft')}>
                 {t('unpublish')}
               </Button>
             )}
             {status !== 'archived' && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={pending}
-                onClick={() => run(() => setProductStatusAction(id, 'archived'))}
-              >
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setStatus('archived')}>
                 {t('archive')}
               </Button>
             )}
           </div>
+          {errorFrom('status')}
         </section>
       )}
 
@@ -314,12 +316,8 @@ export function ProductEditor({
           </div>
         </section>
 
-        {serverError && (
-          <p role="alert" className="text-sm text-destructive">
-            {tErrors(serverError)}
-          </p>
-        )}
-        {saved && !serverError && (
+        {errorFrom('save')}
+        {saved && (
           <p role="status" className="text-sm text-success">
             {tCommon('saved')}
           </p>

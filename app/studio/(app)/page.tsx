@@ -22,7 +22,7 @@ export default function StudioHomePage() {
   )
 }
 
-/** Setup checklist and sales stats arrive with payouts (M3) and orders (M4). */
+/** Payout setup card until Stripe can pay the creator; sales stats arrive with orders (M4). */
 async function StudioHome() {
   const { creator } = await requireCreator('/studio')
   const t = await getTranslations('studio')
@@ -38,6 +38,17 @@ async function StudioHome() {
           {t('viewStorefront')}
         </Link>
       </section>
+      {creator.payoutStatus !== 'ready' && (
+        <section className="flex flex-col gap-3 rounded-xl border-2 border-primary/30 bg-card p-6 shadow-card">
+          <h2 className="text-xl">{creator.payoutStatus === 'none' ? t('payoutsCta') : t('payoutsFinish')}</h2>
+          <p className="text-muted-foreground">
+            {creator.payoutStatus === 'in_review' ? t('payoutsReview') : t('payoutsSetupBody')}
+          </p>
+          <Link href="/studio/payouts" className={`${buttonVariants({ size: 'lg' })} self-start`}>
+            {creator.payoutStatus === 'none' ? t('payoutsCta') : t('payoutsFinish')}
+          </Link>
+        </section>
+      )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl">{t('quickActions')}</h2>
         <div className="grid gap-3 sm:grid-cols-3">

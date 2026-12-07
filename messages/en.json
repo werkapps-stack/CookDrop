@@ -53,7 +53,10 @@
     "notFound": "This no longer exists.",
     "imageTooLarge": "That image is over 10 MB.",
     "imageType": "Use a JPEG, PNG or WebP photo.",
-    "priceInvalid": "Enter a price like 19 or 6.99."
+    "priceInvalid": "Enter a price like 19 or 6.99.",
+    "payoutsNotReady": "Set up payouts before publishing.",
+    "payoutsStripe": "We couldn't reach Stripe. Please try again in a minute.",
+    "countryInvalid": "Choose a country from the list."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -89,13 +92,18 @@
       "home": "Home",
       "recipes": "Recipes",
       "products": "Products",
-      "profile": "Profile"
+      "profile": "Profile",
+      "payouts": "Payouts"
     },
     "viewStorefront": "View storefront",
     "quickActions": "Quick actions",
     "newRecipe": "New recipe",
     "newProduct": "New product",
-    "editProfile": "Edit profile"
+    "editProfile": "Edit profile",
+    "payoutsCta": "Set up payouts",
+    "payoutsFinish": "Finish payout setup",
+    "payoutsSetupBody": "You can publish products once payouts are set up.",
+    "payoutsReview": "Stripe is checking your payout details."
   },
   "library": {
     "title": "Your library",
@@ -297,5 +305,25 @@
       "carbs_g": "Carbs",
       "fat_g": "Fat"
     }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "noneTitle": "Get paid for your recipes",
+    "noneBody": "Stripe pays your earnings straight to your bank. Setup takes about 5 minutes: your name, address, date of birth and bank details.",
+    "country": "Where do you live?",
+    "countryHint": "We can pay creators in the EU, EEA and UK.",
+    "start": "Set up payouts",
+    "actionTitle": "Finish setup",
+    "actionBody": "Stripe still needs a few details before it can pay you. You can publish products once this is done.",
+    "finish": "Finish setup",
+    "check": "Check again",
+    "reviewTitle": "Stripe is checking your details",
+    "reviewBody": "This usually takes a few minutes. We'll update this page when it's done.",
+    "readyTitle": "Payouts ready",
+    "readyBody": "You can publish products. Stripe pays your earnings to your bank automatically.",
+    "dashboard": "Open Stripe dashboard",
+    "rejectedTitle": "Stripe can't pay you yet",
+    "rejectedBody": "Stripe couldn't verify this account. Open your Stripe dashboard for details, or email us and we'll help.",
+    "stripeNote": "Payments and payouts are handled by Stripe. We never see your bank details."
   }
 }
