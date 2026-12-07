@@ -58,6 +58,8 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `RESEND_API_KEY`, `EMAIL_FROM` | From Resend, with the domain verified |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | From Sentry (EU, de.sentry.io) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
+| `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`); the app refuses live keys until go-live (D14) |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the Accounts v2 event destination (section 8) |
 | `S3_ENDPOINT` | `https://fsn1.your-objectstorage.com` (the bucket's Hetzner location) |
 | `S3_REGION` | `fsn1` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Hetzner Console → Object Storage → Security credentials (one key pair per environment) |
@@ -91,10 +93,31 @@ npm run build
 3. **(Hetzner)** Enable weekly server backups.
 4. Before go-live (M6): restore a backup into a scratch database and check it.
 
-## 7. Scheduled jobs (from M3 on)
+## 7. Scheduled jobs (from M7 on, with creator emails)
 
 **(Ploi UI)** Scheduler entries call the app with the shared secret:
 
 ```sh
 curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://staging.cookdrop.app/api/cron/<job>
 ```
+
+## 8. Stripe (test mode, from M3 on)
+
+1. **(Stripe Dashboard, test mode)** Connect → finish the platform setup as a **marketplace** where the platform pays out to recipients. Branding (name, icon, colour) shows on the hosted onboarding page.
+2. **(Stripe Dashboard)** Developers → API keys: copy the test secret key into `STRIPE_SECRET_KEY`.
+3. **(Stripe Dashboard)** Developers → Event destinations → create one for **Accounts v2 events** (thin payload), endpoint `https://staging.cookdrop.app/api/stripe/connect-webhook`, with these events:
+   - `v2.core.account.updated`, `v2.core.account.closed`
+   - `v2.core.account[requirements].updated`
+   - `v2.core.account[configuration.recipient].updated`
+   - `v2.core.account[configuration.recipient].capability_status_updated`
+
+   Copy its signing secret into `STRIPE_CONNECT_WEBHOOK_SECRET`.
+4. **Locally**, forward the same events with the Stripe CLI and put the printed `whsec_…` into `.env.local`:
+
+```sh
+stripe listen --thin-events 'v2.core.account.updated,v2.core.account.closed,v2.core.account[requirements].updated,v2.core.account[configuration.recipient].updated,v2.core.account[configuration.recipient].capability_status_updated' \
+  --forward-thin-to localhost:3000/api/stripe/connect-webhook
+```
+
+Without the webhook, the payouts page still updates when the creator returns from Stripe or taps "Check again".
+

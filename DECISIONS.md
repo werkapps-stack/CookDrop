@@ -104,6 +104,20 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Brand colour** is darkened automatically to reach AA contrast with white text and applied as `--primary` on the creator's pages.
 - **Deferred:** bulk recipe actions (not needed at launch).
 
+## D14. Stripe Connect onboarding (M3, 2026-12-07)
+
+- **SDK and API:** `stripe` 23.2.0 with its pinned API version `2026-11-18.endive`. Calls were checked against the SDK types and Stripe's docs.
+- **Spec changes forced by the current API:** account links no longer take `use_case.account_onboarding.configurations` (removed in 2026). Stripe collects what the requested `stripe_transfers` capability needs. The Express Dashboard opens through a v2 account link with `use_case.type = 'account_dashboard'` (Stripe's v2 docs), not the v1 login link.
+- **`creators.payout_status`** (`none | action_required | in_review | ready | rejected`) replaces D10's `payouts_ready` flag. It's derived in one pure function: `ready` when `stripe_transfers` is `active`, `rejected` when rejected or unsupported, `action_required` when a requirement awaits the creator and is currently or past due, otherwise `in_review`. Pages read the column and never wait on Stripe.
+- **Sync points:** return from onboarding, the "Check again" button, and Accounts v2 thin events at `/api/stripe/connect-webhook`. Each one re-reads the account, so duplicate and out-of-order events are harmless, and this endpoint needs no event log (the M4 payments webhook keeps one, D11).
+- **No duplicate accounts:** account creation uses the idempotency key `account_<creator id>`, and the DB keeps the first account id it saves.
+- **Countries:** EU/EEA and UK (`PAYOUT_COUNTRIES`), asked before the account is created.
+- **Publishing needs `ready`.** If payouts stop being ready later, live products stay visible and M4 checkout refuses to sell.
+- **Test mode is enforced in code:** `lib/env.ts` rejects any Stripe key that isn't a test key. Going live means changing that line on purpose.
+- **CSP:** `form-action` allows `https://connect.stripe.com`, so the redirect to Stripe also works before JavaScript loads.
+- **Testing:** unit tests cover the status function, DB tests cover gating and storage, and a route test signs real thin-event payloads with Stripe calls mocked. E2E seeds payout states in the database. The hosted onboarding itself is a manual check with a Stripe test account.
+- **Deferred to M7:** the "payouts not set up" reminder email, which goes out with the other creator emails.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

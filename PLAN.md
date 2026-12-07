@@ -61,7 +61,46 @@ docs/DEPLOY.md              Ploi setup and deploy script
 
 ---
 
-## Current milestone: M3 (plan written when it starts)
+## Current milestone: M3 Stripe Connect onboarding
+
+**Goal:** a creator connects payouts through Stripe-hosted onboarding (Accounts v2, recipient configuration), the studio always shows where they stand, and products can only go live once Stripe can send them transfers.
+
+### Decisions for this milestone (logged as D14 in DECISIONS.md)
+
+- **SDK:** `stripe` 23.2.0, API version `2026-11-18.endive`. Every call below was checked against the SDK types and Stripe docs.
+- **One status column instead of a flag:** `creators.payout_status` = `none | action_required | in_review | ready | rejected` replaces `payouts_ready` (D10). It's derived in one pure function from the account: `ready` when the `stripe_transfers` capability is `active`; `rejected` when rejected or unsupported; `action_required` when a requirement awaits the creator and is currently or past due; otherwise `in_review`. Pages read the column, so the studio never waits on Stripe.
+- **Status sync:** on return from onboarding, on a "Check again" button, and from Accounts v2 thin events at `/api/stripe/connect-webhook`. Each sync re-fetches the account, so repeated or out-of-order events are harmless (no event log needed for this endpoint).
+- **Links:** onboarding uses v2 account links (`account_onboarding`, `configurations: ['recipient']`). The Express Dashboard opens through a v2 account link with `use_case: 'account_dashboard'` (docs: the v1 login link isn't the v2 way). Links are made on demand and never stored. `refresh_url` is a route that makes a fresh link and redirects.
+- **Countries:** EU/EEA and UK only (spec), chosen before the account is created because Stripe needs it up front. One constant.
+- **No duplicate accounts:** creation uses the idempotency key `account_<creator id>`, and the DB only saves an account id if none is set.
+- **Publishing needs `ready`.** If payouts later stop being ready, live products stay visible; checkout in M4 refuses to sell until they're fixed.
+- **Test mode is enforced in code:** the env check rejects any Stripe key that isn't a test key. Going live means changing that line deliberately (go-live checklist).
+- **CSP:** `form-action` allows `connect.stripe.com`, so the redirect to Stripe works even before JavaScript loads.
+
+### Files
+
+- **DB:** migration `0002_m3_payouts` (enum `payout_status`, drop `payouts_ready`).
+- **Stripe (`lib/stripe`):** `client.ts` (lazy, server-only), `connect.ts` (create account, onboarding and dashboard links, fetch status), `payout-status.ts` (pure `payoutStatus(account)`).
+- **DAL:** `lib/dal/payouts.ts` (read state, save account id once, set status by account id); `products.ts` blocks publishing unless `ready`.
+- **Studio:** `/studio/payouts` page (country select, Set up / Finish setup / Check again / Payouts ready / Open Stripe dashboard), its actions, `refresh` and `return` routes; setup card on the studio home; the product editor links to payouts when publishing is blocked.
+- **API:** `app/api/stripe/connect-webhook/route.ts`.
+- **Config/env:** `PAYOUT_COUNTRIES`, `STRIPE_SECRET_KEY` (test keys only), `STRIPE_CONNECT_WEBHOOK_SECRET` (required in production).
+
+### Tests
+
+- **Unit:** `payoutStatus()` for every state; the env check refuses live keys.
+- **DB:** publishing blocked until `ready`; the account id is saved only once; status updates by account id.
+- **Route:** the connect webhook rejects bad signatures, and a signed event updates the creator (Stripe calls mocked).
+- **E2E (both profiles):** the payouts page in each state; publishing is blocked with a link to payouts and works once ready.
+- **Manual with a Stripe test account:** full hosted onboarding with test data shows "Payouts ready"; abandoning shows "Finish setup" and resuming works; the Express Dashboard opens.
+
+### Acceptance (from spec)
+
+- [ ] A test creator completes onboarding with Stripe test data and the studio shows "Payouts ready"
+- [ ] Abandoning onboarding shows "Finish setup" and resuming works
+- [ ] Express Dashboard link opens for an onboarded creator
+
+Built and tested automatically (152 unit/DB tests, 26 E2E × 3 runs). The three items above need one manual run with the Cookdrop Stripe test account (`STRIPE_SECRET_KEY` in `.env.local`, platform set up as in `docs/DEPLOY.md` section 8).
 
 ---
 
