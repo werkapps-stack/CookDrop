@@ -45,7 +45,7 @@ export const getOwnCreator = cache(async (viewer: Viewer) => {
   return (
     (await db.query.creators.findFirst({
       where: eq(creators.userId, viewer.id),
-      columns: { id: true, handle: true, displayName: true, status: true, payoutsReady: true },
+      columns: { id: true, handle: true, displayName: true, status: true, payoutStatus: true },
     })) ?? null
   )
 })

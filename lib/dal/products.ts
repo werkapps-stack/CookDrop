@@ -1,6 +1,6 @@
 import 'server-only'
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
-import { productRecipes, products, recipes } from '@/db/schema'
+import { creators, productRecipes, products, recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 import { productSchema, type ProductInput } from '@/lib/schemas/product'
 import { deletePublicObject } from '@/lib/storage'
@@ -105,9 +105,9 @@ export async function saveProduct(owner: Owner, id: string | null, input: Produc
   return result
 }
 
-export type SetStatusResult = { ok: true } | { ok: false; error: 'notFound' | 'productEmpty' }
+export type SetStatusResult = { ok: true } | { ok: false; error: 'notFound' | 'productEmpty' | 'payoutsNotReady' }
 
-/** Publishing needs at least one published recipe in the product (M3 adds "payouts ready"). */
+/** Publishing needs payouts ready (DECISIONS D14) and at least one published recipe in the product. */
 export async function setProductStatus(
   owner: Owner,
   id: string,
@@ -117,6 +117,11 @@ export async function setProductStatus(
     const [product] = await tx.select({ id: products.id }).from(products).where(byOwner(owner, id)).for('update')
     if (!product) return { ok: false, error: 'notFound' }
     if (status === 'published') {
+      const [creator] = await tx
+        .select({ payoutStatus: creators.payoutStatus })
+        .from(creators)
+        .where(eq(creators.id, owner.id))
+      if (creator?.payoutStatus !== 'ready') return { ok: false, error: 'payoutsNotReady' }
       const [ready] = await tx
         .select({ n: count() })
         .from(productRecipes)

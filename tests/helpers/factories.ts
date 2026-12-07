@@ -4,13 +4,18 @@ import { db } from '@/lib/db'
 
 const uid = () => crypto.randomUUID().replaceAll('-', '').slice(0, 10)
 
-export async function makeCreator(status: 'active' | 'suspended' = 'active') {
+/** Payouts default to ready so publishing works; pass `payoutStatus` to test the gate. */
+export async function makeCreator({
+  status = 'active',
+  payoutStatus = 'ready',
+  stripeAccountId = null,
+}: Partial<Pick<typeof creators.$inferInsert, 'status' | 'payoutStatus' | 'stripeAccountId'>> = {}) {
   const email = `c-${uid()}@test.cookdrop.app`
   const [u] = await db.insert(user).values({ email, role: 'creator' }).returning({ id: user.id })
   const handle = `c${uid()}`
   const [c] = await db
     .insert(creators)
-    .values({ userId: u!.id, handle, displayName: 'Test Cook', status })
+    .values({ userId: u!.id, handle, displayName: 'Test Cook', status, payoutStatus, stripeAccountId })
     .returning({ id: creators.id })
   const viewer: Viewer = { id: u!.id, email, role: 'creator' }
   return { id: c!.id, handle, viewer }

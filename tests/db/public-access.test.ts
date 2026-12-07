@@ -56,7 +56,7 @@ describe('public access (anonymous)', () => {
   })
 
   it('shows nothing for a suspended creator', async () => {
-    const c = await makeCreator('suspended')
+    const c = await makeCreator({ status: 'suspended' })
     const r = await makeRecipe(c.id)
     const p = await makeProduct(c.id, [{ recipeId: r.id, isPreview: true }])
     expect(await getStorefront(c.handle)).toBeNull()

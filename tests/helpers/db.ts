@@ -16,3 +16,20 @@ export async function resetDatabase() {
     await sql.end()
   }
 }
+
+/**
+ * E2E stand-in for Stripe onboarding: sets where a creator stands with payouts. The real
+ * hosted flow is checked by hand with a Stripe test account (PLAN.md, M3).
+ */
+export async function setPayoutStatusFor(
+  handle: string,
+  status: 'none' | 'action_required' | 'in_review' | 'ready' | 'rejected',
+) {
+  const sql = postgres(testEnv.DATABASE_URL, { max: 1 })
+  try {
+    const accountId = status === 'none' ? null : `acct_e2e${handle.replace(/\W/g, '')}`
+    await sql`update creators set payout_status = ${status}, stripe_account_id = ${accountId} where handle = ${handle}`
+  } finally {
+    await sql.end()
+  }
+}
