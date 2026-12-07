@@ -8,6 +8,8 @@ import { z } from 'zod'
 // E2E_TEST_MODE: production build run by the test suite (CI and local), which reads mail from .outbox/.
 const isDeployed = process.env.NODE_ENV === 'production' && process.env.E2E_TEST_MODE !== 'true'
 
+const stripeTestKey = z.string().regex(/^(sk|rk)_test_\w+$/, 'must be a Stripe test key (sk_test_… or rk_test_…)')
+
 const schema = z.object({
   NEXT_PUBLIC_APP_URL: z.url(),
   DATABASE_URL: z.url(),
@@ -22,6 +24,10 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   S3_PUBLIC_BUCKET: z.string().min(3),
   NEXT_PUBLIC_ASSETS_URL: z.url(),
+  // Test mode only until go-live: a live key is refused here on purpose (DECISIONS D14).
+  STRIPE_SECRET_KEY: isDeployed ? stripeTestKey : stripeTestKey.optional(),
+  // Signing secret of the Accounts v2 event destination (thin events).
+  STRIPE_CONNECT_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
 })

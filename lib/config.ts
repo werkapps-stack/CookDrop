@@ -26,3 +26,42 @@ export const RESERVED_HANDLES = new Set([
   'support',
   'www',
 ])
+
+/**
+ * Countries creators can get paid in (spec: EU/EEA and UK). Check Stripe's cross-border
+ * transfer rules before adding others.
+ */
+export const PAYOUT_COUNTRIES = [
+  'AT',
+  'BE',
+  'BG',
+  'HR',
+  'CY',
+  'CZ',
+  'DK',
+  'EE',
+  'FI',
+  'FR',
+  'DE',
+  'GR',
+  'HU',
+  'IE',
+  'IT',
+  'LV',
+  'LI',
+  'LT',
+  'LU',
+  'MT',
+  'NL',
+  'NO',
+  'PL',
+  'PT',
+  'RO',
+  'SK',
+  'SI',
+  'ES',
+  'SE',
+  'IS',
+  'GB',
+] as const
+export type PayoutCountry = (typeof PAYOUT_COUNTRIES)[number]

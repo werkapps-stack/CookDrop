@@ -31,6 +31,8 @@ export const creatorStatus = pgEnum('creator_status', ['pending', 'active', 'sus
 export const productType = pgEnum('product_type', ['cookbook', 'subscription'])
 export const productStatus = pgEnum('product_status', ['draft', 'published', 'archived'])
 export const billingInterval = pgEnum('billing_interval', ['month', 'year'])
+/** Where a creator stands with Stripe payouts (DECISIONS D14). Only `ready` can publish. */
+export const payoutStatus = pgEnum('payout_status', ['none', 'action_required', 'in_review', 'ready', 'rejected'])
 
 // ── Auth (Better Auth core tables; `user` replaces the spec's `profiles`, DECISIONS D4) ──
 
@@ -121,7 +123,7 @@ export const creators = pgTable(
     brandColor: text().notNull().default('#E4572E'),
     country: text(),
     stripeAccountId: text().unique(),
-    payoutsReady: boolean().notNull().default(false),
+    payoutStatus: payoutStatus().notNull().default('none'),
     feeBps: integer().notNull().default(1000),
     // Live once a handle is claimed; admins can suspend (DECISIONS D13).
     status: creatorStatus().notNull().default('active'),

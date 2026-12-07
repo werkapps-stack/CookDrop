@@ -19,6 +19,19 @@ describe('env', () => {
     await expect(import('@/lib/env')).rejects.toThrow(/RESEND_API_KEY/)
   })
 
+  it('refuses a live Stripe key (test mode only)', async () => {
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_abc123')
+    await expect(import('@/lib/env')).rejects.toThrow(/STRIPE_SECRET_KEY: must be a Stripe test key/)
+  })
+
+  it('requires Stripe secrets in a deployed production build', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('E2E_TEST_MODE', '')
+    vi.stubEnv('STRIPE_SECRET_KEY', '')
+    vi.stubEnv('STRIPE_CONNECT_WEBHOOK_SECRET', '')
+    await expect(import('@/lib/env')).rejects.toThrow(/STRIPE_SECRET_KEY[\s\S]*STRIPE_CONNECT_WEBHOOK_SECRET/)
+  })
+
   it('parses a valid environment', async () => {
     const { env } = await import('@/lib/env')
     expect(env.NEXT_PUBLIC_APP_URL).toMatch(/^http/)
