@@ -121,6 +121,7 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 ## D15. Deploy findings (2026-12-21)
 
 - **Migrations run through `scripts/migrate.mts`** (Drizzle's own migrator, same tracking table) instead of `drizzle-kit migrate`, which hid connection and SQL errors behind a spinner that never ended. The script gives up after 10 s, prints the database error and exits non-zero, so a broken deploy stops right there.
+- **`npm run env:check` runs first in the deploy script.** It checks the server's `.env` against the production rules in `lib/env.ts` and names each missing or invalid variable. Without it, the failure surfaced mid-build as "Failed to collect page data".
 - **Database passwords go into URLs.** Generate them with `openssl rand -hex 24` (URL-safe), or percent-encode `/ + @ # ? :`. An unencoded `/` makes the URL unparseable.
 
 ## Open: needs the user

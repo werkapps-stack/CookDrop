@@ -10,7 +10,7 @@ How to set up `staging.cookdrop.app` (and later production) on a Ploi-managed He
 
 ## 2. Database
 
-SSH into the server and run the setup script once per environment, as the Postgres superuser. Use long random passwords (`openssl rand -base64 24`) and keep them for step 4.
+SSH into the server and run the setup script once per environment, as the Postgres superuser. Use long random URL-safe passwords (`openssl rand -hex 24`; base64 passwords contain `/` and `+`, which break the connection URLs) and keep them for step 4.
 
 ```sh
 cd /home/ploi/staging.cookdrop.app   # after the site exists (step 3)
@@ -66,9 +66,9 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `S3_PUBLIC_BUCKET` | `cookdrop-staging-public` |
 | `NEXT_PUBLIC_ASSETS_URL` | `https://cookdrop-staging-public.fsn1.your-objectstorage.com` |
 
-**Photo bucket (once per environment):** create the bucket in the Hetzner Console, then run `node --env-file=.env scripts/storage-setup.ts` in the site directory. It sets the policy that makes objects publicly readable (the bucket can't be listed). Only recipe photos, covers and avatars go here; PDFs (M5) use a separate private bucket.
+**Photo bucket (once per environment):** create the bucket in the Hetzner Console, then run `node --env-file=.env scripts/storage-setup.mts` in the site directory. It sets the policy that makes objects publicly readable (the bucket can't be listed). Only recipe photos, covers and avatars go here; PDFs (M5) use a separate private bucket.
 
-The app refuses to start and lists anything missing or invalid.
+`npm run env:check` (the first deploy step) lists anything missing or invalid by name, and the app also refuses to build or start without it.
 
 ## 5. Deploy script
 
@@ -78,7 +78,8 @@ The app refuses to start and lists anything missing or invalid.
 cd {SITE_DIRECTORY}
 git pull origin {BRANCH}
 npm ci
-npm run db:migrate
+npm run env:check    # names any missing or invalid variable, then stops
+npm run db:migrate   # stops with the database error (10 s timeout) instead of hanging
 npm run build
 # Then restart the daemon from step 3.3. Ploi shows the exact restart command for it,
 # e.g. sudo supervisorctl restart <daemon-name>:*
