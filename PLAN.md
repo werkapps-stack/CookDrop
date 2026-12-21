@@ -126,7 +126,7 @@ Built and tested automatically (152 unit/DB tests, 26 E2E × 3 runs). The three 
 - **DB:** `db/schema.ts` adds `recipes`, `products`, `product_recipes` (+ `products.updated_at`); migration `0001_m2_recipes_products`.
 - **Pure logic (`lib/recipes`):** `amount.ts` (parse `1/2`, `1 1/2`, `0,5`, `½`; format), `parse.ts` (ingredient lines and pasted blocks, group headers), `timer.ts` (detect "bake 25 minutes"), `group.ts` (flat ingredients ↔ groups); `lib/slug.ts`, `lib/color.ts` (AA-safe brand colour).
 - **Schemas:** `lib/schemas/recipe.ts`, `product.ts`, `profile.ts`, plus `publishProblems()` for recipes.
-- **Storage:** `lib/storage.ts` (S3 put/delete/public URL), `lib/images.ts` (sharp pipeline), `scripts/storage-setup.ts` (create bucket, public read).
+- **Storage:** `lib/storage.ts` (S3 put/delete/public URL), `lib/images.ts` (sharp pipeline), `scripts/storage-setup.mts` (create bucket, public read).
 - **DAL:** `lib/dal/recipes.ts`, `products.ts`, `profile.ts` (owner CRUD, all scoped to the viewer's creator), `public.ts` (storefront, product page, preview recipe: public columns only for locked recipes).
 - **Studio** (`app/studio/(app)/…` with bottom nav on mobile, side nav from 1024 px): recipes list (search, status filter), recipe editor (autosave every 3 s, paste-to-parse, timers, publish toggle, live preview: side by side on desktop, tab on mobile), products list and editor (recipes, order, previews, price, publish), profile editor (photos, bio, socials, brand colour, handle).
 - **Public:** `app/c/[handle]` storefront, `app/c/[handle]/[product]` product page (sticky buy button, FAQ, locked grid), `app/c/[handle]/[product]/r/[recipe]` preview recipe, friendly 404s.

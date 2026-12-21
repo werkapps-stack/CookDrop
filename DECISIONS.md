@@ -118,6 +118,11 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Testing:** unit tests cover the status function, DB tests cover gating and storage, and a route test signs real thin-event payloads with Stripe calls mocked. E2E seeds payout states in the database. The hosted onboarding itself is a manual check with a Stripe test account.
 - **Deferred to M7:** the "payouts not set up" reminder email, which goes out with the other creator emails.
 
+## D15. Deploy findings (2026-12-21)
+
+- **Migrations run through `scripts/migrate.mts`** (Drizzle's own migrator, same tracking table) instead of `drizzle-kit migrate`, which hid connection and SQL errors behind a spinner that never ended. The script gives up after 10 s, prints the database error and exits non-zero, so a broken deploy stops right there.
+- **Database passwords go into URLs.** Generate them with `openssl rand -hex 24` (URL-safe), or percent-encode `/ + @ # ? :`. An unencoded `/` makes the URL unparseable.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

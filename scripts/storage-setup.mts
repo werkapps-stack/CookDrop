@@ -1,6 +1,6 @@
 /**
  * Creates the public bucket (if missing) and allows anonymous reads of its objects.
- *   node --env-file=.env.local scripts/storage-setup.ts
+ *   node --env-file=.env.local scripts/storage-setup.mts
  * On Hetzner, you can also create the bucket and set it public in the console instead.
  */
 import { CreateBucketCommand, HeadBucketCommand, PutBucketPolicyCommand, S3Client } from '@aws-sdk/client-s3'
