@@ -32,6 +32,18 @@ describe('env', () => {
     await expect(import('@/lib/env')).rejects.toThrow(/STRIPE_SECRET_KEY[\s\S]*STRIPE_CONNECT_WEBHOOK_SECRET/)
   })
 
+  it('treats blank values as not set, so blank optional ones are fine', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '')
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', '  ')
+    const { env } = await import('@/lib/env')
+    expect(env.NEXT_PUBLIC_SENTRY_DSN).toBeUndefined()
+  })
+
+  it('reports blank required values as not set', async () => {
+    vi.stubEnv('EMAIL_FROM', '')
+    await expect(import('@/lib/env')).rejects.toThrow('EMAIL_FROM: not set')
+  })
+
   it('parses a valid environment', async () => {
     const { env } = await import('@/lib/env')
     expect(env.NEXT_PUBLIC_APP_URL).toMatch(/^http/)

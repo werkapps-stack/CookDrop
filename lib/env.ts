@@ -33,9 +33,15 @@ const schema = z.object({
 })
 
 function parseEnv() {
-  const result = schema.safeParse(process.env)
+  // `NAME=` (copied from .env.example and not filled in) counts as not set.
+  const values = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v?.trim()))
+  const result = schema.safeParse(values)
   if (!result.success) {
-    const lines = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+    const lines = result.error.issues.map((i) =>
+      values[String(i.path[0])] === undefined
+        ? `  - ${i.path.join('.')}: not set`
+        : `  - ${i.path.join('.')}: ${i.message}`,
+    )
     throw new Error(`Invalid or missing environment variables:\n${lines.join('\n')}`)
   }
   return result.data
