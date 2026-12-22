@@ -124,6 +124,11 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **`npm run env:check` runs first in the deploy script.** It checks the server's `.env` against the production rules in `lib/env.ts` and names each missing or invalid variable. Without it, the failure surfaced mid-build as "Failed to collect page data".
 - **Database passwords go into URLs.** Generate them with `openssl rand -hex 24` (URL-safe), or percent-encode `/ + @ # ? :`. An unencoded `/` makes the URL unparseable.
 
+## D16. One environment until go-live (2026-12-22)
+
+- `cookdrop.app` on Ploi is the test environment until launch: Stripe test mode, database `cookdrop_staging`, its own Resend domain, bucket and Stripe event destination. There's no separate staging site for now.
+- At go-live (checklist in the spec), the same site switches to live keys and a fresh database. A staging site can be added later if needed. The CI job keeps the name `deploy-staging`; it deploys this site.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

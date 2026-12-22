@@ -61,6 +61,22 @@ docs/DEPLOY.md              Ploi setup and deploy script
 
 ---
 
+## Now: get cookdrop.app running as the test environment (D16)
+
+Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider dashboard; **me** = code or a check from here. Guide: `docs/DEPLOY.md`.
+
+1. [x] **You:** Ploi site `cookdrop.app`, database `cookdrop_staging`, migrations run (2026-12-22).
+2. [ ] **You:** DNS: `A @ → server IP`; Let's Encrypt certificate in Ploi. Also nginx `X-Real-IP` and `client_max_body_size 12m` (DEPLOY § 3), and update the Ploi deploy script to the one in DEPLOY § 5 (with `npm run env:check`).
+3. [ ] **You:** Resend: add domain `cookdrop.app`, put its DNS records (SPF, DKIM) in your DNS, wait for "Verified", create an API key. Server `.env`: `RESEND_API_KEY`, `EMAIL_FROM="Cookdrop <hello@cookdrop.app>"`.
+4. [ ] **You:** Hetzner Object Storage: create a public-read bucket (for example `cookdrop-public`, same location as the server) and an access key. Server `.env`: `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BUCKET`, `NEXT_PUBLIC_ASSETS_URL`. Then once on the server: `node --env-file=.env scripts/storage-setup.mts`.
+5. [ ] **You:** Stripe: server `.env` `STRIPE_SECRET_KEY` = the same CookDrop test key as `.env.local`. The event destination (already made) points to `https://cookdrop.app/api/stripe/connect-webhook`.
+6. [ ] **You:** Stripe Connect platform setup: open `dashboard.stripe.com/acct_1Uk9ZELllWAOj7jj/settings/connect/platform-setup` and finish every step (marketplace; you collect payments and pay sellers; Express dashboard; platform handles fees and losses). Today v1 Connect works but Stripe still refuses Accounts v2 accounts with `non_connect_platform_accounts_v2_access_blocked`.
+7. [ ] **Me:** replace the deprecated React Email packages (5 high advisories that will fail CI's audit step) with a small HTML email layout. No behaviour change.
+8. [ ] **You:** deploy. `npm run env:check` must print "Environment OK." Leave `NEXT_PUBLIC_SENTRY_DSN`/`NEXT_PUBLIC_POSTHOG_KEY` blank until you have those accounts.
+9. [ ] **Me + you:** smoke test on cookdrop.app: magic-link email arrives, claim a handle, upload a photo, create and preview a recipe, view the storefront on a phone.
+10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
+11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
+
 ## Current milestone: M3 Stripe Connect onboarding
 
 **Goal:** a creator connects payouts through Stripe-hosted onboarding (Accounts v2, recipient configuration), the studio always shows where they stand, and products can only go live once Stripe can send them transfers.

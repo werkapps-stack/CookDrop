@@ -1,6 +1,6 @@
 # Deploying Cookdrop on Ploi
 
-How to set up `staging.cookdrop.app` (and later production) on a Ploi-managed Hetzner server. Decisions behind this are in `DECISIONS.md` (D1, D8, D9). Steps marked **(Ploi UI)** are done in the Ploi dashboard; check the exact menu names there, as Ploi's UI changes over time.
+How to set up Cookdrop on a Ploi-managed Hetzner server. Until go-live, `cookdrop.app` itself is the test environment: Stripe test mode, database `cookdrop_staging` (DECISIONS D16). Decisions behind this are in `DECISIONS.md` (D1, D8, D9, D16). Steps marked **(Ploi UI)** are done in the Ploi dashboard; check the exact menu names there, as Ploi's UI changes over time.
 
 ## 1. Server
 
@@ -13,7 +13,7 @@ How to set up `staging.cookdrop.app` (and later production) on a Ploi-managed He
 SSH into the server and run the setup script once per environment, as the Postgres superuser. Use long random URL-safe passwords (`openssl rand -hex 24`; base64 passwords contain `/` and `+`, which break the connection URLs) and keep them for step 4.
 
 ```sh
-cd /home/ploi/staging.cookdrop.app   # after the site exists (step 3)
+cd {SITE_DIRECTORY}   # after the site exists (step 3), e.g. /home/<site user>/cookdrop.app
 sudo -u postgres psql -v db=cookdrop_staging -v owner_pw='OWNER_PASSWORD' -v app_pw='APP_PASSWORD' \
   -f scripts/db-setup.sql postgres
 ```
@@ -22,8 +22,8 @@ Postgres must listen on localhost only (Ploi's default). Don't open port 5432 in
 
 ## 3. Site
 
-1. **(Ploi UI)** Create site `staging.cookdrop.app`, project type **Node.js**, linked to the GitHub repo, branch `main`.
-2. DNS: `A staging → <server IP>`. **(Ploi UI)** Issue a Let's Encrypt certificate.
+1. **(Ploi UI)** Create site `cookdrop.app`, project type **Node.js**, linked to the GitHub repo, branch `main`.
+2. DNS: `A @ → <server IP>` (and `www` if you want it to redirect). **(Ploi UI)** Issue a Let's Encrypt certificate.
 3. **(Ploi UI)** Daemon (supervisor) running in the site directory: `npm run start -- -p 3000`, as user `ploi`.
 4. **nginx**: proxy to `127.0.0.1:3000`. The site's nginx config must include:
 
@@ -49,9 +49,9 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 
 **(Ploi UI)** Edit the site's `.env` with every name in `.env.example`:
 
-| Name | Staging value |
+| Name | Value (test environment on cookdrop.app) |
 |---|---|
-| `NEXT_PUBLIC_APP_URL` | `https://staging.cookdrop.app` |
+| `NEXT_PUBLIC_APP_URL` | `https://cookdrop.app` |
 | `DATABASE_URL` | `postgres://cookdrop_app:APP_PASSWORD@localhost:5432/cookdrop_staging` |
 | `DATABASE_MIGRATE_URL` | `postgres://cookdrop_owner:OWNER_PASSWORD@localhost:5432/cookdrop_staging` |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (different per environment) |
@@ -63,8 +63,8 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `S3_ENDPOINT` | `https://fsn1.your-objectstorage.com` (the bucket's Hetzner location) |
 | `S3_REGION` | `fsn1` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Hetzner Console → Object Storage → Security credentials (one key pair per environment) |
-| `S3_PUBLIC_BUCKET` | `cookdrop-staging-public` |
-| `NEXT_PUBLIC_ASSETS_URL` | `https://cookdrop-staging-public.fsn1.your-objectstorage.com` |
+| `S3_PUBLIC_BUCKET` | `cookdrop-public` |
+| `NEXT_PUBLIC_ASSETS_URL` | `https://cookdrop-public.fsn1.your-objectstorage.com` |
 
 **Photo bucket (once per environment):** create the bucket in the Hetzner Console, then run `node --env-file=.env scripts/storage-setup.mts` in the site directory. It sets the policy that makes objects publicly readable (the bucket can't be listed). Only recipe photos, covers and avatars go here; PDFs (M5) use a separate private bucket.
 
@@ -99,14 +99,14 @@ npm run build
 **(Ploi UI)** Scheduler entries call the app with the shared secret:
 
 ```sh
-curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://staging.cookdrop.app/api/cron/<job>
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://cookdrop.app/api/cron/<job>
 ```
 
 ## 8. Stripe (test mode, from M3 on)
 
 1. **(Stripe Dashboard, test mode)** Connect → finish the platform setup as a **marketplace** where the platform pays out to recipients. Branding (name, icon, colour) shows on the hosted onboarding page.
 2. **(Stripe Dashboard)** Developers → API keys: copy the test secret key into `STRIPE_SECRET_KEY`.
-3. **(Stripe Dashboard)** Developers → Event destinations → create one for **Accounts v2 events** (thin payload), endpoint `https://staging.cookdrop.app/api/stripe/connect-webhook`, with these events:
+3. **(Stripe Dashboard)** Developers → Event destinations → create one for **Accounts v2 events** (thin payload), endpoint `https://cookdrop.app/api/stripe/connect-webhook`, with these events:
    - `v2.core.account.updated`, `v2.core.account.closed`
    - `v2.core.account[requirements].updated`
    - `v2.core.account[configuration.recipient].updated`
