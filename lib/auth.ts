@@ -8,7 +8,7 @@ import * as schema from '@/db/schema'
 import { APP_NAME, MAGIC_LINK_TTL_SECONDS } from '@/lib/config'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
-import { MagicLinkEmail } from '@/lib/email/templates/magic-link'
+import { magicLinkEmail } from '@/lib/email/templates/magic-link'
 import { env } from '@/lib/env'
 import { safePath } from '@/lib/safe-path'
 
@@ -53,7 +53,7 @@ export const auth = betterAuth({
         await sendEmail({
           to: email,
           subject: t('subject', { app: APP_NAME }),
-          react: MagicLinkEmail({
+          ...magicLinkEmail({
             url: url.toString(),
             t: {
               preview: t('preview', { app: APP_NAME }),

@@ -126,6 +126,8 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 
 ## D16. One environment until go-live (2026-12-22)
 
+- **Emails without React Email:** its packages are deprecated and pulled in five high-severity advisories (`html-to-text` → `domutils`). Templates are now plain functions using an escaping `html` tag (`lib/email/html.ts`) and return `{ html, text }`, with the plain text written by hand. No new dependencies.
+
 - `cookdrop.app` on Ploi is the test environment until launch: Stripe test mode, database `cookdrop_staging`, its own Resend domain, bucket and Stripe event destination. There's no separate staging site for now.
 - At go-live (checklist in the spec), the same site switches to live keys and a fresh database. A staging site can be added later if needed. The CI job keeps the name `deploy-staging`; it deploys this site.
 
