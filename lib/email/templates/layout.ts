@@ -31,8 +31,8 @@ export function emailLayout({ preview, body, origin }: { preview: string; body: 
                 <td style="padding:32px 24px">
                   <img
                     src="${origin}/brand/cookdrop-wordmark.png"
-                    width="200"
-                    height="36"
+                    width="198"
+                    height="32"
                     alt="${APP_NAME}"
                     style="display:block;border:0;margin:0 0 28px"
                   />

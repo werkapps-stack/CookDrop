@@ -146,13 +146,14 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - Trade-off: a mailbox provider has hourly sending limits and no delivery dashboard. That's fine for magic links at launch volume. To move to a transactional provider later, change the `MAIL_*` values (most offer SMTP), with no code change.
 - Requires SPF, DKIM and DMARC on `cookdrop.app` (docs/DEPLOY.md).
 
-## D19 Logo as code, not images (2026-12-29)
+## D19 Brand: the "C in a pan" logo (2026-12-29)
 
-- The pan mark is an SVG drawn from the supplied PNGs (`components/logo.tsx`). Disc and handle use `currentColor` and the "C" uses `--color-brand`, so one shape gives the dark-on-cream and cream-on-dark logos.
-- The wordmark is live text in Fraunces 900 with `SOFT` 100 and `opsz` 144. That matches the supplied wordmark within a few percent and stays sharp at any size. Fraunces now loads as one variable font instead of two static weights.
-- Placement: home, login and onboarding, library, 404 and the studio side nav (each links home or to the studio), plus the mark in the storefront's "Made with Cookdrop" footer.
-- Icons: `app/icon.svg` (the orange app icon), `app/favicon.ico` (16/32/48 px), `app/apple-icon.png` (180 px, square; iOS rounds it).
-- Emails use the supplied wordmark as a PNG (`public/brand/cookdrop-wordmark.png`), because mail clients strip SVG.
+- Built from the brand spec (concept E) as React components in `components/logo.tsx`, never images in the app. The geometry uses a 120 viewBox in two versions: standard, and a heavier one under 24 px. The pan takes `currentColor`, so the light (ink), dark (cream) and on-tomato (white) variants are just a text colour. The C is always tomato.
+- Wordmark: lowercase `cookdrop` in Fraunces 700, -0.02em, automatic optical size (Fraunces loads as a variable font with the `opsz` axis). `.app` only where the web address matters (footer, emails). Running text still says "Cookdrop".
+- Lockup: icon 1.3× the font size, gap 0.28×. Header 22 px, 26 px from 1024 px (`SiteHeader`); footer 18 px (`SiteFooter`, storefront "Made with").
+- Primary buttons keep the AA-safe `#C9461F` (D12). The spec's tomato `#E4572E` with white text is 3.7:1, below AA for button text. Tomato stays for the logo and accents.
+- Icons: `app/icon.svg` and `app/favicon.ico` use the small geometry on tomato; `app/apple-icon.png` is a full-bleed square, which iOS rounds itself. Emails use a PNG of the lockup (`public/brand/cookdrop-wordmark.png`), because mail clients strip SVG.
+- Left out for now: the mono variant (for PDF watermarks, when PDFs exist).
 
 ## Open: needs the user
 

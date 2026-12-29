@@ -36,6 +36,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-brand: var(--brand);
+  --color-logo-suffix: var(--logo-suffix);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
@@ -69,6 +70,7 @@
 
   /* Brand tomato for decoration; buttons use the AA-safe shade (4.8:1 with white). See DECISIONS D12. */
   --brand: #e4572e;
+  --logo-suffix: #9a8f84; /* ".app" after the wordmark */
   --primary: #c9461f;
   --primary-foreground: #ffffff;
 
@@ -98,6 +100,7 @@
   --border: #3a332c;
   --input: #4a4139;
   --ring: #e4572e;
+  --logo-suffix: #a39889;
 }
 
 @layer base {
@@ -126,11 +129,4 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* The wordmark: Fraunces at display optical size with full SOFT, matching the supplied logo. */
-.logo-wordmark {
-  font-variation-settings:
-    'SOFT' 100,
-    'opsz' 144;
 }

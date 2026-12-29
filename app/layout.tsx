@@ -7,8 +7,8 @@ import { APP_NAME } from '@/lib/config'
 import './globals.css'
 
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'], weight: ['400', '500', '600'] })
-// Variable font: headings use 600–700, the wordmark 900 with the SOFT axis (components/logo.tsx).
-const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'], axes: ['SOFT', 'opsz'] })
+// Variable font with the optical-size axis: headings and the wordmark size their letterforms to fit.
+const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'], axes: ['opsz'] })
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta')

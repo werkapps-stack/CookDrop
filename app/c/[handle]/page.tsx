@@ -8,7 +8,7 @@ import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { CreatorHeader } from '@/components/storefront/creator-header'
 import { ProductCard } from '@/components/storefront/product-card'
 import { assetUrl } from '@/lib/assets'
-import { LogoMark } from '@/components/logo'
+import { Logo } from '@/components/logo'
 import { APP_NAME } from '@/lib/config'
 import { decodeParam, storefrontData } from '../data'
 
@@ -78,10 +78,13 @@ async function Storefront({ params }: Pick<PageProps<'/c/[handle]'>, 'params'>) 
         )}
       </main>
       <footer className="border-t px-4 py-6 text-center text-sm text-muted-foreground">
-        <LogoMark className="mr-1.5 inline h-[1.1em] align-[-0.25em] text-foreground" />
-        {t('madeWith', { app: APP_NAME })} ·{' '}
-        <Link href="/" className="font-medium text-foreground underline underline-offset-4">
-          {t('madeWithCta')}
+        <Link
+          href="/"
+          aria-label={t('madeWith', { app: APP_NAME })}
+          className="inline-flex items-center gap-2 rounded-md px-1 py-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          {t('madeWithLabel')}
+          <Logo small className="text-[18px] text-foreground" />
         </Link>
       </footer>
     </Brand>

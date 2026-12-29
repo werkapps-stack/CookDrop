@@ -62,7 +62,22 @@
   "home": {
     "title": "Sell your recipes from your link in bio",
     "subtitle": "A storefront, a beautiful recipe app for your buyers and automatic payouts. Ready in under 30 minutes.",
-    "cta": "Start selling"
+    "cta": "Start selling",
+    "features": {
+      "storefront": {
+        "title": "A storefront for your bio",
+        "body": "One link to your cookbooks and subscriptions, set up in minutes."
+      },
+      "app": {
+        "title": "A recipe app for buyers",
+        "body": "Buyers get your recipes in a clean app on their phone, ready to cook from."
+      },
+      "payouts": {
+        "title": "Automatic payouts",
+        "body": "Checkout, VAT and payouts to your bank are handled for you through Stripe."
+      }
+    },
+    "footer": "Sell your recipes from your link in bio."
   },
   "login": {
     "title": "Log in",
@@ -258,7 +273,7 @@
     "products": "Cookbooks",
     "empty": "Nothing for sale yet. Check back soon!",
     "madeWith": "Made with {app}",
-    "madeWithCta": "sell your recipes",
+    "madeWithLabel": "Made with",
     "subscription": "Subscription",
     "perInterval": "{price}/{interval, select, month {month} other {year}}",
     "notFoundTitle": "This storefront isn't here",

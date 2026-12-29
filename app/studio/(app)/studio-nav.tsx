@@ -32,7 +32,7 @@ export function StudioNavLinks({ isActive = () => false }: { isActive?: (href: s
     >
       <Link
         href="/studio"
-        className="mx-3 my-3 hidden rounded-md px-3 py-3 text-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:block"
+        className="mx-3 my-3 hidden rounded-md px-3 py-3 text-[22px] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:block"
       >
         <Logo />
       </Link>
