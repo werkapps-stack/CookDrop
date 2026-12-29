@@ -131,6 +131,14 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - `cookdrop.app` on Ploi is the test environment until launch: Stripe test mode, database `cookdrop_staging`, its own Resend domain, bucket and Stripe event destination. There's no separate staging site for now.
 - At go-live (checklist in the spec), the same site switches to live keys and a fresh database. A staging site can be added later if needed. The CI job keeps the name `deploy-staging`; it deploys this site.
 
+## D17. Storage: a folder in the shared private AWS bucket (2026-12-29)
+
+- Supersedes the Hetzner Object Storage plan (D1, D13). Cookdrop files live under `cookdrop/` (`STORAGE_PREFIX`) in the existing AWS S3 bucket in `eu-central-1` that Mietklar also uses. The env names match Mietklar's (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT`, plus `AWS_ENDPOINT` for SeaweedFS locally and in CI).
+- **The bucket stays private.** A public-read policy would expose Mietklar's data, and Block Public Access would have to be loosened. So images are served by the app at `/media/<creator>/<kind>/<uuid>.webp`, a route that only accepts that exact shape (no traversal, no other folders). It streams from S3 with `immutable` caching. next/image optimizes from it (`images.localPatterns`, no query strings) and caches each size on disk, so S3 is read about once per image. The CSP `img-src` is back to `'self'`. Database paths never include the prefix.
+- **Least privilege:** a Cookdrop-only IAM user allowed only `Get/Put/DeleteObject` on `BUCKET/cookdrop/*` (policy in `docs/DEPLOY.md`). Cookdrop never lists the bucket or changes its settings.
+- `scripts/storage-dev.mts` (formerly `storage-setup`) only creates the bucket on local SeaweedFS and in CI. It refuses to run without `AWS_ENDPOINT`.
+- Private files later (cookbook PDFs in M5) go in the same folder behind access checks in their own route, with no second bucket.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

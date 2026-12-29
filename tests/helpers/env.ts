@@ -12,10 +12,10 @@ export const testEnv = {
   // Never called in tests: Stripe requests are mocked (unit) or skipped (E2E seeds payout states).
   STRIPE_SECRET_KEY: 'sk_test_cookdrop_tests',
   STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_cookdrop_tests',
-  S3_ENDPOINT: process.env.TEST_S3_ENDPOINT ?? 'http://127.0.0.1:8333',
-  S3_REGION: 'us-east-1',
-  S3_ACCESS_KEY_ID: 'dev',
-  S3_SECRET_ACCESS_KEY: 'dev',
-  S3_PUBLIC_BUCKET: 'cookdrop-test',
-  NEXT_PUBLIC_ASSETS_URL: `${process.env.TEST_S3_ENDPOINT ?? 'http://127.0.0.1:8333'}/cookdrop-test`,
+  AWS_ENDPOINT: process.env.TEST_AWS_ENDPOINT ?? 'http://127.0.0.1:8333',
+  AWS_USE_PATH_STYLE_ENDPOINT: 'true',
+  AWS_DEFAULT_REGION: 'us-east-1',
+  AWS_ACCESS_KEY_ID: 'dev',
+  AWS_SECRET_ACCESS_KEY: 'dev',
+  AWS_BUCKET: 'cookdrop-test',
 }

@@ -7,7 +7,7 @@ export default async function globalSetup() {
   await resetDatabase()
   await rm('.outbox', { recursive: true, force: true })
   // Same script as production setup, pointed at the test bucket.
-  execFileSync(process.execPath, ['scripts/storage-setup.mts'], {
+  execFileSync(process.execPath, ['scripts/storage-dev.mts'], {
     env: { ...process.env, ...testEnv },
     stdio: 'ignore',
   })

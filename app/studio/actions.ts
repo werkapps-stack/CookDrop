@@ -14,7 +14,7 @@ import { toWebp } from '@/lib/images'
 import type { ProductInput } from '@/lib/schemas/product'
 import type { ProfileInput } from '@/lib/schemas/profile'
 import type { RecipeInput } from '@/lib/schemas/recipe'
-import { putPublicObject } from '@/lib/storage'
+import { putObject } from '@/lib/storage'
 
 /**
  * Every studio mutation. Each action re-checks the session (never trusts the page that called it),
@@ -33,7 +33,7 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
   const image = await toWebp(Buffer.from(await file.arrayBuffer()))
   if (!image.ok) return image
   const path = `${creator.id}/${kind}/${randomUUID()}.webp`
-  await putPublicObject(path, image.data, 'image/webp')
+  await putObject(path, image.data, 'image/webp')
   return { ok: true, data: path }
 }
 

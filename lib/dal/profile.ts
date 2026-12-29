@@ -3,7 +3,7 @@ import { and, eq, ne } from 'drizzle-orm'
 import { creators } from '@/db/schema'
 import { db } from '@/lib/db'
 import { profileSchema, type ProfileInput } from '@/lib/schemas/profile'
-import { deletePublicObject } from '@/lib/storage'
+import { deleteObject } from '@/lib/storage'
 import { ownsPath, type Owner } from './owner'
 
 export async function getOwnProfile(owner: Owner) {
@@ -57,7 +57,7 @@ export async function saveProfile(owner: Owner, input: ProfileInput): Promise<Sa
     })
 
   if (!outcome) return { ok: false, error: 'handleTaken' }
-  if (outcome.avatarPath !== data.avatarPath) await deletePublicObject(outcome.avatarPath)
-  if (outcome.coverPath !== data.coverPath) await deletePublicObject(outcome.coverPath)
+  if (outcome.avatarPath !== data.avatarPath) await deleteObject(outcome.avatarPath)
+  if (outcome.coverPath !== data.coverPath) await deleteObject(outcome.coverPath)
   return { ok: true, handle: data.handle }
 }

@@ -5,8 +5,6 @@ import { withSentryConfig } from '@sentry/nextjs/config'
 const isProd = process.env.NODE_ENV === 'production'
 // HTTPS-only directives; skipped for http://localhost (E2E), where WebKit would break on them.
 const isHttps = process.env.NEXT_PUBLIC_APP_URL?.startsWith('https://') ?? false
-// Public bucket base URL (S3). Images are allowed only from here.
-const assets = new URL(process.env.NEXT_PUBLIC_ASSETS_URL ?? 'http://127.0.0.1:8333/cookdrop-public')
 
 /**
  * Security headers live here only (DECISIONS D9). No nonces: they would force every
@@ -17,7 +15,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} https://eu-assets.i.posthog.com`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${assets.origin}`,
+  // Images come from our own /media route (private bucket, DECISIONS D17).
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self' https://eu.i.posthog.com https://eu-assets.i.posthog.com https://*.ingest.de.sentry.io",
   "worker-src 'self'",
@@ -46,10 +45,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    remotePatterns: [new URL(`${assets.href.replace(/\/$/, '')}/**`)],
+    // Only stored images (app/media), never query strings.
+    localPatterns: [{ pathname: '/media/**', search: '' }],
     qualities: [75],
-    // Local SeaweedFS in development and E2E runs on 127.0.0.1; production storage is public.
-    dangerouslyAllowLocalIP: ['127.0.0.1', 'localhost'].includes(assets.hostname),
   },
   experimental: {
     // Photo uploads (10 MB, spec); nginx allows 12 MB.

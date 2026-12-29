@@ -60,13 +60,30 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`); the app refuses live keys until go-live (D14) |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the Accounts v2 event destination (section 8) |
-| `S3_ENDPOINT` | `https://fsn1.your-objectstorage.com` (the bucket's Hetzner location) |
-| `S3_REGION` | `fsn1` |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Hetzner Console → Object Storage → Security credentials (one key pair per environment) |
-| `S3_PUBLIC_BUCKET` | `cookdrop-public` |
-| `NEXT_PUBLIC_ASSETS_URL` | `https://cookdrop-public.fsn1.your-objectstorage.com` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A **Cookdrop-only** IAM user limited to the `cookdrop/` folder (policy below) |
+| `AWS_DEFAULT_REGION` | `eu-central-1` |
+| `AWS_BUCKET` | The shared bucket's name |
+| `AWS_USE_PATH_STYLE_ENDPOINT` | `false` |
+| `STORAGE_PREFIX` | `cookdrop` (optional, that's the default). Leave `AWS_ENDPOINT` unset on AWS. |
 
-**Photo bucket (once per environment):** create the bucket in the Hetzner Console, then run `node --env-file=.env scripts/storage-setup.mts` in the site directory. It sets the policy that makes objects publicly readable (the bucket can't be listed). Only recipe photos, covers and avatars go here; PDFs (M5) use a separate private bucket.
+**Photo storage:** Cookdrop uses the existing private AWS bucket (shared with Mietklar) and only reads and writes inside `cookdrop/`. Images reach visitors through the app's `/media` route, so the bucket stays private: no bucket policy, CORS or Block Public Access changes (DECISIONS D17).
+
+Give Cookdrop its own IAM user rather than reusing Mietklar's keys, so a leaked Cookdrop key can't read Mietklar's files. **(AWS Console)** IAM → Users → create `cookdrop-app` (no console access) → add this inline policy (replace `BUCKET`) → create an access key:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::BUCKET/cookdrop/*"
+    }
+  ]
+}
+```
+
+If the bucket encrypts with a customer-managed KMS key (not the default SSE-S3), also allow `kms:Encrypt`, `kms:Decrypt` and `kms:GenerateDataKey` on that key.
 
 `npm run env:check` (the first deploy step) lists anything missing or invalid by name, and the app also refuses to build or start without it.
 

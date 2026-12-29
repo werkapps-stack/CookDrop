@@ -17,13 +17,21 @@ const schema = z.object({
   EMAIL_FROM: z.string().min(3),
   // Without a key, emails go to the local outbox (development and E2E test builds only).
   RESEND_API_KEY: isDeployed ? z.string().startsWith('re_') : z.string().optional(),
-  // Object storage (S3 API): Hetzner Object Storage in production, SeaweedFS locally and in CI.
-  S3_ENDPOINT: z.url(),
-  S3_REGION: z.string().min(1),
-  S3_ACCESS_KEY_ID: z.string().min(1),
-  S3_SECRET_ACCESS_KEY: z.string().min(1),
-  S3_PUBLIC_BUCKET: z.string().min(3),
-  NEXT_PUBLIC_ASSETS_URL: z.url(),
+  // Object storage (S3 API, DECISIONS D17). Same names as the shared AWS bucket's other apps.
+  // Production: AWS, files under STORAGE_PREFIX/. Locally and in CI: SeaweedFS via AWS_ENDPOINT.
+  AWS_ACCESS_KEY_ID: z.string().min(1),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1),
+  AWS_DEFAULT_REGION: z.string().min(1),
+  AWS_BUCKET: z.string().min(3),
+  AWS_ENDPOINT: z.url().optional(),
+  AWS_USE_PATH_STYLE_ENDPOINT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  STORAGE_PREFIX: z
+    .string()
+    .regex(/^[a-z0-9-]+$/, 'lowercase letters, digits and dashes')
+    .default('cookdrop'),
   // Test mode only until go-live: a live key is refused here on purpose (DECISIONS D14).
   STRIPE_SECRET_KEY: isDeployed ? stripeTestKey : stripeTestKey.optional(),
   // Signing secret of the Accounts v2 event destination (thin events).
