@@ -24,22 +24,23 @@ Postgres must listen on localhost only (Ploi's default). Don't open port 5432 in
 
 1. **(Ploi UI)** Create site `cookdrop.app`, project type **Node.js**, linked to the GitHub repo, branch `main`.
 2. DNS: `A @ → <server IP>` (and `www` if you want it to redirect). **(Ploi UI)** Issue a Let's Encrypt certificate.
-3. **(Ploi UI)** Daemon (supervisor) running in the site directory: `npm run start -- -p 3000`, as user `ploi`.
-4. **nginx**: proxy to `127.0.0.1:3000`. The site's nginx config must include:
+3. **(Ploi UI)** Daemon (supervisor) running in the site directory: `npm run start -- -p 3001`, as the site user. The port must match `proxy_pass` below.
+4. **(Ploi UI) nginx:** keep Ploi's `include` lines and the SSL lines. Remove Ploi's default `add_header` lines and the `favicon.ico`/`robots.txt` locations (they 404 instead of reaching the app). Add the upload limit inside `server { }` and use this `location /`:
 
 ```nginx
-client_max_body_size 12m;
+client_max_body_size 12m;   # photo uploads are up to 10 MB
 
 location / {
-    proxy_pass http://127.0.0.1:3000;
+    proxy_pass http://127.0.0.1:3001;
     proxy_http_version 1.1;
+    proxy_set_header Connection "";
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
     # Overwrite, never append: the app trusts X-Real-IP for rate limits.
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 60s;
 }
 ```
 
