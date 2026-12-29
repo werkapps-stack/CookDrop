@@ -127,3 +127,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The wordmark: Fraunces at display optical size with full SOFT, matching the supplied logo. */
+.logo-wordmark {
+  font-variation-settings:
+    'SOFT' 100,
+    'opsz' 144;
+}

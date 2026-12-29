@@ -10,8 +10,11 @@ export const styles = {
   button: `display:inline-block;background-color:${colors.primary};color:#FFFFFF;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:600;text-decoration:none`,
 }
 
-/** Email-safe shell: one centred 480 px column, inline styles, hidden preview text. */
-export function emailLayout({ preview, body }: { preview: string; body: SafeHtml }): string {
+/**
+ * Email-safe shell: one centred 480 px column, inline styles, hidden preview text.
+ * The logo is a PNG on the site (`origin`): mail clients strip SVG and inline images.
+ */
+export function emailLayout({ preview, body, origin }: { preview: string; body: SafeHtml; origin: string }): string {
   return `<!DOCTYPE html>${html`<html lang="en">
     <head>
       <meta charset="utf-8" />
@@ -26,7 +29,13 @@ export function emailLayout({ preview, body }: { preview: string; body: SafeHtml
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">
               <tr>
                 <td style="padding:32px 24px">
-                  <p style="font-family:Georgia,serif;font-size:22px;font-weight:700;margin:0 0 24px">${APP_NAME}</p>
+                  <img
+                    src="${origin}/brand/cookdrop-wordmark.png"
+                    width="200"
+                    height="36"
+                    alt="${APP_NAME}"
+                    style="display:block;border:0;margin:0 0 28px"
+                  />
                   ${body}
                 </td>
               </tr>

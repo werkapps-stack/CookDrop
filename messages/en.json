@@ -53,6 +53,7 @@
     "notFound": "This no longer exists.",
     "imageTooLarge": "That image is over 10 MB.",
     "imageType": "Use a JPEG, PNG or WebP photo.",
+    "uploadFailed": "We couldn't save that photo. Please try again in a minute.",
     "priceInvalid": "Enter a price like 19 or 6.99.",
     "payoutsNotReady": "Set up payouts before publishing.",
     "payoutsStripe": "We couldn't reach Stripe. Please try again in a minute.",

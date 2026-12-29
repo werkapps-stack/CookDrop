@@ -17,6 +17,7 @@ describe('email html', () => {
     expect(mail.html).toContain('href="https://cookdrop.app/auth/verify?token=abc&amp;next=%2Fstudio"')
     expect(mail.html).toContain('Hi &lt;script&gt;')
     expect(mail.html).not.toContain('<script>')
+    expect(mail.html).toContain('src="https://cookdrop.app/brand/cookdrop-wordmark.png"')
     expect(mail.text).toContain(url)
     expect(mail.text.startsWith('Hi <script>')).toBe(true) // plain text isn't HTML
   })

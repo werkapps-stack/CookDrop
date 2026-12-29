@@ -6,6 +6,7 @@ type Copy = { preview: string; heading: string; body: string; button: string; ig
 export function magicLinkEmail({ url, t }: { url: string; t: Copy }) {
   return {
     html: emailLayout({
+      origin: new URL(url).origin,
       preview: t.preview,
       body: html`<h1 style="${s.heading}">${t.heading}</h1>
         <p style="${s.text}">${t.body}</p>

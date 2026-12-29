@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { PageSkeleton } from '@/components/page-shell'
+import { HomeLogo, PageSkeleton } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
 import { requireViewer } from '@/lib/dal/viewer'
 
@@ -24,9 +24,10 @@ async function Library() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl">{t('title')}</h1>
+        <HomeLogo />
         <SignOutButton />
       </header>
+      <h1 className="text-2xl">{t('title')}</h1>
       <section className="rounded-xl bg-card p-8 text-center shadow-card">
         <h2 className="text-xl">{t('emptyTitle')}</h2>
         <p className="mt-2 text-muted-foreground">{t('emptyBody')}</p>

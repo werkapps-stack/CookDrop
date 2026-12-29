@@ -146,6 +146,14 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - Trade-off: a mailbox provider has hourly sending limits and no delivery dashboard. That's fine for magic links at launch volume. To move to a transactional provider later, change the `MAIL_*` values (most offer SMTP), with no code change.
 - Requires SPF, DKIM and DMARC on `cookdrop.app` (docs/DEPLOY.md).
 
+## D19 Logo as code, not images (2026-12-29)
+
+- The pan mark is an SVG drawn from the supplied PNGs (`components/logo.tsx`). Disc and handle use `currentColor` and the "C" uses `--color-brand`, so one shape gives the dark-on-cream and cream-on-dark logos.
+- The wordmark is live text in Fraunces 900 with `SOFT` 100 and `opsz` 144. That matches the supplied wordmark within a few percent and stays sharp at any size. Fraunces now loads as one variable font instead of two static weights.
+- Placement: home, login and onboarding, library, 404 and the studio side nav (each links home or to the studio), plus the mark in the storefront's "Made with Cookdrop" footer.
+- Icons: `app/icon.svg` (the orange app icon), `app/favicon.ico` (16/32/48 px), `app/apple-icon.png` (180 px, square; iOS rounds it).
+- Emails use the supplied wordmark as a PNG (`public/brand/cookdrop-wordmark.png`), because mail clients strip SVG.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

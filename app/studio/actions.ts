@@ -33,7 +33,14 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
   const image = await toWebp(Buffer.from(await file.arrayBuffer()))
   if (!image.ok) return image
   const path = `${creator.id}/${kind}/${randomUUID()}.webp`
-  await putObject(path, image.data, 'image/webp')
+  try {
+    await putObject(path, image.data, 'image/webp')
+  } catch (error) {
+    // Name and code only (e.g. AccessDenied): enough to fix the bucket setup, nothing sensitive.
+    const code = error instanceof Error ? `${error.name} ${(error as { Code?: string }).Code ?? ''}` : 'unknown'
+    console.error('[storage] upload failed', code.trim())
+    return { ok: false, error: 'uploadFailed' }
+  }
   return { ok: true, data: path }
 }
 

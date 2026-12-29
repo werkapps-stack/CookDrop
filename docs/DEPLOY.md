@@ -46,7 +46,7 @@ location / {
 
 Let's Encrypt checks the domain by fetching a file that certbot writes to the site's `public/` folder. Ploi's own include (`ploi/cookdrop.app/server/disable-basic-auth-well-known.conf`) already serves `/.well-known/acme-challenge/` from the server's `root`, so the `server { }` block itself needs `root /home/SITE_USER/cookdrop.app/public;` (right under `server_name`). Ploi's Node.js template has none; without it the check gets nginx's 404. Remove any other acme location from the site config, such as Ploi's `location ~ /.well-known/acme-challenge { root /var/www/html; }`: a regex location wins over the include and sends the check to the wrong folder. Don't add your own either.
 
-`public/` is empty in the repo, so git doesn't create it. Run the deploy script (section 5) once, which creates it. Then **(Ploi UI)** issue the Let's Encrypt certificate. Until then the site is http-only, and pages show unstyled: the security policy upgrades the stylesheet requests to https, which fails.
+`public/` must exist before the first certificate (the deploy script creates it if missing). Then **(Ploi UI)** issue the Let's Encrypt certificate. Until then the site is http-only, and pages show unstyled: the security policy upgrades the stylesheet requests to https, which fails.
 
 Security headers come from the app (`next.config.ts`); don't add them in nginx too.
 
@@ -110,7 +110,7 @@ If the bucket encrypts with a customer-managed KMS key (not the default SSE-S3),
 ```sh
 cd {SITE_DIRECTORY}
 git pull origin {BRANCH}
-mkdir -p public      # git skips the empty folder; certbot writes its check file there
+mkdir -p public      # certbot writes its check file there
 npm ci
 npm run env:check    # names any missing or invalid variable, then stops
 npm run db:migrate   # stops with the database error (10 s timeout) instead of hanging

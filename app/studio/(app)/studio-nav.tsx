@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { BookOpen, House, Package, UserRound, Wallet } from 'lucide-react'
-import { APP_NAME } from '@/lib/config'
+import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 
 const items = [
@@ -30,7 +30,12 @@ export function StudioNavLinks({ isActive = () => false }: { isActive?: (href: s
       aria-label="Studio"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:border-t-0 lg:border-r lg:pb-0"
     >
-      <p className="hidden px-6 py-6 font-heading text-xl font-bold text-brand lg:block">{APP_NAME}</p>
+      <Link
+        href="/studio"
+        className="mx-3 my-3 hidden rounded-md px-3 py-3 text-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:block"
+      >
+        <Logo />
+      </Link>
       <ul className="grid grid-cols-5 lg:flex lg:flex-col lg:gap-1 lg:px-3">
         {items.map(({ href, key, icon: Icon }) => (
           <li key={href}>
