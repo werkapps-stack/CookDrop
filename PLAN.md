@@ -66,13 +66,13 @@ docs/DEPLOY.md              Ploi setup and deploy script
 Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider dashboard; **me** = code or a check from here. Guide: `docs/DEPLOY.md`.
 
 1. [x] **You:** Ploi site `cookdrop.app`, database `cookdrop_staging`, migrations run (2026-12-22).
-2. [ ] **You:** DNS: `A @ → server IP`; Let's Encrypt certificate in Ploi. Also nginx `X-Real-IP` and `client_max_body_size 12m` (DEPLOY § 3), and update the Ploi deploy script to the one in DEPLOY § 5 (with `npm run env:check`).
+2. [x] **You:** DNS: `A @ → server IP`; Let's Encrypt certificate in Ploi. Also nginx `X-Real-IP` and `client_max_body_size 12m` (DEPLOY § 3), and update the Ploi deploy script to the one in DEPLOY § 5 (with `npm run env:check`).
 3. [ ] **You:** email over SMTP (D18): server `.env` `MAIL_HOST=mail.privateemail.com`, `MAIL_PORT=587`, `MAIL_USERNAME=hi@cookdrop.app`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION=tls`, `MAIL_FROM_ADDRESS=hi@cookdrop.app`, `MAIL_FROM_NAME=Cookdrop`. Check the SMTP login with the one-liner in DEPLOY § 4. Make sure SPF, DKIM and DMARC exist for `cookdrop.app`.
 4. [ ] **You:** AWS storage (D17): create the IAM user `cookdrop-app` with the policy in DEPLOY § 4 (only `cookdrop/*` in the shared bucket) and an access key. Server `.env`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=eu-central-1`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT=false`. No bucket changes.
 5. [ ] **You:** Stripe: server `.env` `STRIPE_SECRET_KEY` = the same CookDrop test key as `.env.local`. The event destination (already made) points to `https://cookdrop.app/api/stripe/connect-webhook`.
 6. [ ] **You:** Stripe Connect platform setup: open `dashboard.stripe.com/acct_1Uk9ZELllWAOj7jj/settings/connect/platform-setup` and finish every step (marketplace; you collect payments and pay sellers; Express dashboard; platform handles fees and losses). Today v1 Connect works but Stripe still refuses Accounts v2 accounts with `non_connect_platform_accounts_v2_access_blocked`.
 7. [x] **Me:** replaced the deprecated React Email packages (5 high advisories) with escaped HTML templates and hand-written plain text (2026-12-22).
-8. [ ] **You:** deploy. `npm run env:check` must print "Environment OK." Leave `NEXT_PUBLIC_SENTRY_DSN`/`NEXT_PUBLIC_POSTHOG_KEY` blank until you have those accounts.
+8. [x] **You:** deploy. `npm run env:check` must print "Environment OK." Leave `NEXT_PUBLIC_SENTRY_DSN`/`NEXT_PUBLIC_POSTHOG_KEY` blank until you have those accounts. Done 2026-12-29: daemon on 3001, https with Let's Encrypt, http and www redirect to https://cookdrop.app.
 9. [ ] **Me + you:** smoke test on cookdrop.app: magic-link email arrives, claim a handle, upload a photo, create and preview a recipe, view the storefront on a phone.
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.

@@ -23,7 +23,7 @@ Postgres must listen on localhost only (Ploi's default). Don't open port 5432 in
 ## 3. Site
 
 1. **(Ploi UI)** Create site `cookdrop.app`, project type **Node.js**, linked to the GitHub repo, branch `main`.
-2. DNS: `A @ → <server IP>` (and `www` if you want it to redirect). **(Ploi UI)** Issue a Let's Encrypt certificate.
+2. DNS: `A @ → <server IP>` (and `www` if you want it to redirect).
 3. **(Ploi UI)** Daemon (supervisor) running in the site directory: `npm run start -- -p 3001`, as the site user. The port must match `proxy_pass` below.
 4. **(Ploi UI) nginx:** keep Ploi's `include` lines and the SSL lines. Remove Ploi's default `add_header` lines and the `favicon.ico`/`robots.txt` locations (they 404 instead of reaching the app). Add the upload limit inside `server { }` and use this `location /`:
 
@@ -43,6 +43,10 @@ location / {
     proxy_read_timeout 60s;
 }
 ```
+
+Let's Encrypt checks the domain by fetching a file that certbot writes to the site's `public/` folder. Ploi's own include (`ploi/cookdrop.app/server/disable-basic-auth-well-known.conf`) already serves `/.well-known/acme-challenge/` from the server's `root`, so the `server { }` block itself needs `root /home/SITE_USER/cookdrop.app/public;` (right under `server_name`). Ploi's Node.js template has none; without it the check gets nginx's 404. Remove any other acme location from the site config, such as Ploi's `location ~ /.well-known/acme-challenge { root /var/www/html; }`: a regex location wins over the include and sends the check to the wrong folder. Don't add your own either.
+
+`public/` is empty in the repo, so git doesn't create it. Run the deploy script (section 5) once, which creates it. Then **(Ploi UI)** issue the Let's Encrypt certificate. Until then the site is http-only, and pages show unstyled: the security policy upgrades the stylesheet requests to https, which fails.
 
 Security headers come from the app (`next.config.ts`); don't add them in nginx too.
 
@@ -106,6 +110,7 @@ If the bucket encrypts with a customer-managed KMS key (not the default SSE-S3),
 ```sh
 cd {SITE_DIRECTORY}
 git pull origin {BRANCH}
+mkdir -p public      # git skips the empty folder; certbot writes its check file there
 npm ci
 npm run env:check    # names any missing or invalid variable, then stops
 npm run db:migrate   # stops with the database error (10 s timeout) instead of hanging
