@@ -139,6 +139,13 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - `scripts/storage-dev.mts` (formerly `storage-setup`) only creates the bucket on local SeaweedFS and in CI. It refuses to run without `AWS_ENDPOINT`.
 - Private files later (cookbook PDFs in M5) go in the same folder behind access checks in their own route, with no second bucket.
 
+## D18. Email over SMTP instead of Resend (2026-12-29)
+
+- Login emails go out over SMTP through the existing `hi@cookdrop.app` mailbox (Namecheap Private Email, `mail.privateemail.com:587`, STARTTLS required). It uses Laravel-style `MAIL_*` names, as on Mietklar. This replaces Resend (D5 stays: still one email system, `lib/email`). The `resend` dependency is gone, and `nodemailer` sends.
+- STARTTLS is required (`requireTLS`), never opportunistic. Timeouts are short, so a stuck SMTP server fails the send quickly. Errors are logged by SMTP code only, never with the address or content.
+- Trade-off: a mailbox provider has hourly sending limits and no delivery dashboard. That's fine for magic links at launch volume. To move to a transactional provider later, change the `MAIL_*` values (most offer SMTP), with no code change.
+- Requires SPF, DKIM and DMARC on `cookdrop.app` (docs/DEPLOY.md).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

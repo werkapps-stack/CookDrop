@@ -14,9 +14,16 @@ const schema = z.object({
   NEXT_PUBLIC_APP_URL: z.url(),
   DATABASE_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  EMAIL_FROM: z.string().min(3),
-  // Without a key, emails go to the local outbox (development and E2E test builds only).
-  RESEND_API_KEY: isDeployed ? z.string().startsWith('re_') : z.string().optional(),
+  // Email over SMTP (DECISIONS D18), Laravel-style names. Without MAIL_HOST, emails go to the
+  // local outbox: development and E2E test builds only.
+  MAIL_HOST: isDeployed ? z.string().min(1) : z.string().optional(),
+  MAIL_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  MAIL_USERNAME: isDeployed ? z.string().min(1) : z.string().optional(),
+  MAIL_PASSWORD: isDeployed ? z.string().min(1) : z.string().optional(),
+  // tls = STARTTLS (usually port 587), ssl = implicit TLS (usually port 465).
+  MAIL_ENCRYPTION: z.enum(['tls', 'ssl']).default('tls'),
+  MAIL_FROM_ADDRESS: z.email(),
+  MAIL_FROM_NAME: z.string().min(1).default('Cookdrop'),
   // Object storage (S3 API, DECISIONS D17). Same names as the shared AWS bucket's other apps.
   // Production: AWS, files under STORAGE_PREFIX/. Locally and in CI: SeaweedFS via AWS_ENDPOINT.
   AWS_ACCESS_KEY_ID: z.string().min(1),

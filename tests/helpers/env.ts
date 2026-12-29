@@ -7,7 +7,7 @@ export const testEnv = {
   DATABASE_MIGRATE_URL:
     process.env.TEST_DATABASE_MIGRATE_URL ?? 'postgres://cookdrop_owner:owner_local@localhost:5432/cookdrop_test',
   BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
-  EMAIL_FROM: 'Cookdrop <hello@cookdrop.app>',
+  MAIL_FROM_ADDRESS: 'hi@cookdrop.app',
   E2E_TEST_MODE: 'true',
   // Never called in tests: Stripe requests are mocked (unit) or skipped (E2E seeds payout states).
   STRIPE_SECRET_KEY: 'sk_test_cookdrop_tests',

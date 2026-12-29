@@ -55,7 +55,10 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `DATABASE_URL` | `postgres://cookdrop_app:APP_PASSWORD@localhost:5432/cookdrop_staging` |
 | `DATABASE_MIGRATE_URL` | `postgres://cookdrop_owner:OWNER_PASSWORD@localhost:5432/cookdrop_staging` |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` (different per environment) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | From Resend, with the domain verified |
+| `MAIL_HOST`, `MAIL_PORT` | `mail.privateemail.com`, `587` |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | `hi@cookdrop.app` and its mailbox password |
+| `MAIL_ENCRYPTION` | `tls` (STARTTLS on 587; `ssl` for port 465) |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `hi@cookdrop.app`, `Cookdrop` |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | From Sentry (EU, de.sentry.io) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`); the app refuses live keys until go-live (D14) |
@@ -65,6 +68,14 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `AWS_BUCKET` | The shared bucket's name |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `false` |
 | `STORAGE_PREFIX` | `cookdrop` (optional, that's the default). Leave `AWS_ENDPOINT` unset on AWS. |
+
+**Email check (once):** test the SMTP login from the site directory before the first deploy:
+
+```sh
+node --env-file=.env -e "require('nodemailer').createTransport({host:process.env.MAIL_HOST,port:+process.env.MAIL_PORT,requireTLS:true,auth:{user:process.env.MAIL_USERNAME,pass:process.env.MAIL_PASSWORD}}).verify().then(()=>console.log('SMTP OK'),e=>console.log('SMTP failed:',e.code,e.response??''))"
+```
+
+Deliverability: `cookdrop.app` needs SPF and DKIM records for Private Email (Namecheap adds them when the domain uses its DNS; otherwise copy them from the Private Email dashboard) and a DMARC record such as `v=DMARC1; p=none`. Without them, login emails land in spam.
 
 **Photo storage:** Cookdrop uses the existing private AWS bucket (shared with Mietklar) and only reads and writes inside `cookdrop/`. Images reach visitors through the app's `/media` route, so the bucket stays private: no bucket policy, CORS or Block Public Access changes (DECISIONS D17).
 

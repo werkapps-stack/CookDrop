@@ -12,11 +12,11 @@ describe('env', () => {
     await expect(import('@/lib/env')).rejects.toThrow(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET/)
   })
 
-  it('requires a Resend key in a deployed production build', async () => {
+  it('requires SMTP settings in a deployed production build', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('E2E_TEST_MODE', '')
-    vi.stubEnv('RESEND_API_KEY', '')
-    await expect(import('@/lib/env')).rejects.toThrow(/RESEND_API_KEY/)
+    vi.stubEnv('MAIL_HOST', '')
+    await expect(import('@/lib/env')).rejects.toThrow(/MAIL_HOST: not set[\s\S]*MAIL_USERNAME[\s\S]*MAIL_PASSWORD/)
   })
 
   it('refuses a live Stripe key (test mode only)', async () => {
@@ -40,8 +40,8 @@ describe('env', () => {
   })
 
   it('reports blank required values as not set', async () => {
-    vi.stubEnv('EMAIL_FROM', '')
-    await expect(import('@/lib/env')).rejects.toThrow('EMAIL_FROM: not set')
+    vi.stubEnv('MAIL_FROM_ADDRESS', '')
+    await expect(import('@/lib/env')).rejects.toThrow('MAIL_FROM_ADDRESS: not set')
   })
 
   it('parses a valid environment', async () => {
