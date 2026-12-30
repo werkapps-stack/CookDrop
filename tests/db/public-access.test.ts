@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPreviewRecipe, getProductPage, getStorefront } from '@/lib/dal/public'
+import { getPreviewRecipe, getProductPage, getRecipeTeaser, getStorefront } from '@/lib/dal/public'
 import { makeCreator, makeProduct, makeRecipe } from '../helpers/factories'
 
 /** Spec M2: a logged-out user cannot fetch a locked recipe's ingredients or steps. */
@@ -82,5 +82,29 @@ describe('public access (anonymous)', () => {
     expect(store?.products.map((p) => p.recipeCount)).toEqual([4, 4])
     expect(store?.freeRecipes).toHaveLength(6)
     expect(JSON.stringify(store)).not.toContain('secret flour')
+  })
+
+  it('a locked recipe teaser has counts, never ingredients or steps', async () => {
+    const c = await makeCreator()
+    const locked = await makeRecipe(c.id)
+    const p = await makeProduct(c.id, [{ recipeId: locked.id }])
+    const teaser = await getRecipeTeaser(c.handle, p.slug, locked.slug)
+    expect(teaser?.recipe.title).toBe(locked.title)
+    expect(teaser?.recipe.ingredientCount).toBe(1)
+    expect(JSON.stringify(teaser)).not.toContain('secret flour')
+    expect(Object.keys(teaser?.recipe ?? {})).not.toContain('ingredients')
+    expect(Object.keys(teaser?.recipe ?? {})).not.toContain('steps')
+  })
+
+  it('no teaser for draft recipes, unpublished products or the wrong creator', async () => {
+    const a = await makeCreator()
+    const b = await makeCreator()
+    const draft = await makeRecipe(a.id, { isPublished: false })
+    const r = await makeRecipe(a.id)
+    const live = await makeProduct(a.id, [{ recipeId: draft.id }, { recipeId: r.id }])
+    const hidden = await makeProduct(a.id, [{ recipeId: r.id }], { status: 'draft' })
+    expect(await getRecipeTeaser(a.handle, live.slug, draft.slug)).toBeNull()
+    expect(await getRecipeTeaser(a.handle, hidden.slug, r.slug)).toBeNull()
+    expect(await getRecipeTeaser(b.handle, live.slug, r.slug)).toBeNull()
   })
 })

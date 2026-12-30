@@ -44,7 +44,7 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
-test('a creator builds a cookbook and visitors can browse it', async ({ page, browser }) => {
+test('a creator builds a cookbook and visitors can browse it', async ({ page, browser, browserName }) => {
   test.slow()
   const handle = await becomeCreator(page)
 
@@ -85,6 +85,25 @@ test('a creator builds a cookbook and visitors can browse it', async ({ page, br
   await page.getByRole('button', { name: 'Publish' }).click()
   await expect(page.getByTestId('product-status')).toHaveText('Live on your storefront')
 
+  // Links to share after a reel: the cookbook, and each recipe in it.
+  const editorPath = new URL(page.url()).pathname
+  await page.goto('/studio/products')
+  await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(1)
+  await page.goto('/studio/recipes')
+  await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(2)
+  if (browserName === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: 'Secret stew' })
+      .getByRole('button', { name: 'Copy link' })
+      .click()
+    await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeAttached()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      new RegExp(`/@${handle}/weeknight-dinners/r/secret-stew$`),
+    )
+  }
+
   // Logged out, phone and desktop widths.
   for (const viewport of [
     { width: 375, height: 812 },
@@ -104,9 +123,8 @@ test('a creator builds a cookbook and visitors can browse it', async ({ page, br
     await expect(visitor.getByRole('button', { name: /Get the cookbook/ })).toBeDisabled()
     await expectNoHorizontalScroll(visitor)
 
-    // The locked recipe is a card, not a link, and its ingredients never reach the page.
-    await expect(visitor.getByRole('link', { name: /Secret stew/ })).toHaveCount(0)
-    await expect(visitor.getByText('Secret stew')).toBeVisible()
+    // Locked recipes show as cards; their ingredients never reach the page.
+    await expect(visitor.getByRole('link', { name: /Secret stew/ })).toBeVisible()
     await expect(visitor.getByText('spaghetti')).toHaveCount(0)
 
     // The free preview opens in full, with its photo.
@@ -120,21 +138,30 @@ test('a creator builds a cookbook and visitors can browse it', async ({ page, br
       .toBeGreaterThan(0)
     await expectNoHorizontalScroll(visitor)
 
-    // Guessing the locked recipe's URL doesn't open it.
+    // A locked recipe's link (posted with a reel) shows a teaser that sells the cookbook,
+    // never the recipe itself.
     await visitor.goto(`/@${handle}/weeknight-dinners/r/secret-stew`)
-    await expect(visitor.getByRole('heading', { name: "This cookbook isn't available" })).toBeVisible()
+    await expect(visitor.getByRole('heading', { level: 1, name: 'Secret stew' })).toBeVisible()
+    await expect(visitor.getByRole('heading', { name: 'The full recipe is in Weeknight Dinners' })).toBeVisible()
+    await expect(visitor.getByText('3 ingredients')).toBeVisible()
     await expect(visitor.getByText('spaghetti')).toHaveCount(0)
+    await expectNoHorizontalScroll(visitor)
+    await visitor.getByRole('link', { name: 'Unlock with Weeknight Dinners — €12.50' }).click()
+    await expect(visitor).toHaveURL(`/@${handle}/weeknight-dinners`)
 
     await context.close()
   }
 
   // Unpublishing takes it off the storefront at once.
+  await page.goto(editorPath)
   await page.getByRole('button', { name: 'Unpublish' }).click()
   await expect(page.getByTestId('product-status')).toHaveText('Draft: only you can see it')
   const visitor = await (await browser.newContext({ extraHTTPHeaders: { 'x-real-ip': randomIp() } })).newPage()
   await visitor.goto(`/@${handle}`)
   await expect(visitor.getByText('Nothing for sale yet')).toBeVisible()
   await visitor.goto(`/@${handle}/weeknight-dinners`)
+  await expect(visitor.getByRole('heading', { name: "This cookbook isn't available" })).toBeVisible()
+  await visitor.goto(`/@${handle}/weeknight-dinners/r/secret-stew`)
   await expect(visitor.getByRole('heading', { name: "This cookbook isn't available" })).toBeVisible()
 })
 

@@ -118,6 +118,15 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 
 Built and tested automatically (152 unit/DB tests, 26 E2E × 3 runs). The three items above need one manual run with the Cookdrop Stripe test account (`STRIPE_SECRET_KEY` in `.env.local`, platform set up as in `docs/DEPLOY.md` section 8).
 
+## Next: from an Instagram reel to a purchase (D22)
+
+**Use case:** a creator publishes a cookbook, posts a reel, and shares a link (bio, story sticker, DM) that takes viewers to the cookbook or the exact recipe, where they buy.
+
+1. [x] **Share tools (2026-12-31):** Copy/Share buttons for the storefront, each published product and each recipe in a live product; locked-recipe teaser pages at `/@handle/cookbook/r/recipe`; studio hint for published recipes not yet in a live cookbook.
+2. [ ] **M4 checkout:** "Get the cookbook" opens Stripe Checkout (email only, Stripe Tax, withdrawal waiver moved here from M6); webhook → order, transfer, access; success page signs the buyer in; owners see "Open in your library".
+3. [ ] **Attribution:** `?ref=` on product and recipe links is stored on the order; the studio shows sales per link.
+4. [ ] **Manual:** checkout and magic link inside the Instagram in-app browser on a real iPhone.
+
 ---
 
 ## Done

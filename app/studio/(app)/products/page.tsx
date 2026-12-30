@@ -5,8 +5,10 @@ import { getTranslations } from 'next-intl/server'
 import { EmptyState, PageHeader, StudioPage } from '@/components/page-header'
 import { PageSkeleton } from '@/components/page-shell'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
+import { ShareLink } from '@/components/share-link'
 import { buttonVariants } from '@/components/ui/button'
 import { requireCreator } from '@/lib/dal/creators'
+import { productUrl } from '@/lib/links'
 import { listOwnProducts } from '@/lib/dal/products'
 import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -51,10 +53,10 @@ async function Products() {
       ) : (
         <ul className="flex flex-col divide-y rounded-xl bg-card shadow-card">
           {list.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className="flex items-center gap-2 pr-3">
               <Link
                 href={`/studio/products/${p.id}`}
-                className="flex items-center gap-4 p-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="flex min-w-0 flex-1 items-center gap-4 p-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 <RecipePhoto path={p.coverPath} alt="" aspect="1/1" sizes="56px" className="w-14 shrink-0 rounded-md" />
                 <div className="min-w-0 flex-1">
@@ -68,6 +70,9 @@ async function Products() {
                   {tCommon(p.status)}
                 </span>
               </Link>
+              {p.status === 'published' && (
+                <ShareLink url={productUrl(creator.handle, p.slug)} title={p.title} compact />
+              )}
             </li>
           ))}
         </ul>

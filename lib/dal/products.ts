@@ -13,6 +13,7 @@ export async function listOwnProducts(owner: Owner) {
     .select({
       id: products.id,
       title: products.title,
+      slug: products.slug,
       type: products.type,
       status: products.status,
       priceCents: products.priceCents,

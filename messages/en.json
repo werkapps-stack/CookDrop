@@ -106,6 +106,7 @@
   "studio": {
     "title": "Your studio",
     "yourLink": "Your link",
+    "linkHint": "Put it in your Instagram bio. To link one cookbook or recipe, for example in a story after a reel, copy its link under Products or Recipes.",
     "nav": {
       "home": "Home",
       "recipes": "Recipes",
@@ -122,6 +123,12 @@
     "payoutsFinish": "Finish payout setup",
     "payoutsSetupBody": "You can publish products once payouts are set up.",
     "payoutsReview": "Stripe is checking your payout details."
+  },
+  "share": {
+    "copy": "Copy link",
+    "copied": "Copied",
+    "share": "Share",
+    "copyManually": "Copy this link"
   },
   "account": {
     "title": "Account",
@@ -188,7 +195,10 @@
     "emptyBody": "Add your first recipe. You can paste the ingredients straight from your caption.",
     "noResults": "No recipes match.",
     "untitled": "Untitled recipe",
-    "updated": "Edited {date}"
+    "updated": "Edited {date}",
+    "notOnStorefront": "Not on your storefront",
+    "storefrontHint": "Published recipes show on your storefront once they're in a published cookbook or subscription. Recipes you mark as free preview there can be read by anyone.",
+    "storefrontHintAction": "Create a cookbook"
   },
   "recipeEditor": {
     "title": "Title",
@@ -345,6 +355,10 @@
     "watchReel": "Watch the reel",
     "fromProduct": "From {title}",
     "getFull": "Get all the recipes",
+    "lockedTitle": "The full recipe is in {title}",
+    "lockedCounts": "{ingredients, plural, one {# ingredient} other {# ingredients}} · {steps, plural, one {# step} other {# steps}}",
+    "unlock": "Unlock with {title} — {price}",
+    "unlockJoin": "Join {title} for {price}",
     "macros": {
       "kcal": "kcal",
       "protein_g": "Protein",

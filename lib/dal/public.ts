@@ -1,12 +1,13 @@
 import 'server-only'
-import { and, asc, count, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm'
 import { creators, productRecipes, products, recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 
 /**
  * Everything anonymous visitors can read. Locked recipes only ever expose card fields
- * (title, photo, times, diets); ingredients and steps are selected in getPreviewRecipe only,
- * which requires the recipe to be a preview of a published product.
+ * (title, photo, times, diets) and, on the teaser page, how many ingredients and steps there are.
+ * Ingredients and steps are selected in getPreviewRecipe only, which requires the recipe to be a
+ * preview of a published product.
  */
 
 const liveProduct = and(eq(products.status, 'published'), eq(creators.status, 'active'))
@@ -152,6 +153,47 @@ export async function getPreviewRecipe(handle: string, productSlug: string, reci
         eq(recipes.slug, recipeSlug),
         eq(recipes.isPublished, true),
         eq(productRecipes.isPreview, true),
+        liveProduct,
+      ),
+    )
+  return row ?? null
+}
+
+/**
+ * Teaser for a locked recipe, the page a creator links from a reel (DECISIONS D22). Only card
+ * fields, the description and counts: the ingredients and steps columns are never selected.
+ */
+export async function getRecipeTeaser(handle: string, productSlug: string, recipeSlug: string) {
+  const [row] = await db
+    .select({
+      creatorId: creators.id,
+      brandColor: creators.brandColor,
+      product: {
+        slug: products.slug,
+        title: products.title,
+        type: products.type,
+        interval: products.interval,
+        priceCents: products.priceCents,
+        currency: products.currency,
+      },
+      recipe: {
+        ...cardFields,
+        description: recipes.description,
+        servings: recipes.servings,
+        ingredientCount: sql<number>`jsonb_array_length(${recipes.ingredients})`.mapWith(Number),
+        stepCount: sql<number>`jsonb_array_length(${recipes.steps})`.mapWith(Number),
+      },
+    })
+    .from(recipes)
+    .innerJoin(productRecipes, eq(productRecipes.recipeId, recipes.id))
+    .innerJoin(products, eq(products.id, productRecipes.productId))
+    .innerJoin(creators, eq(creators.id, products.creatorId))
+    .where(
+      and(
+        eq(creators.handle, handle),
+        eq(products.slug, productSlug),
+        eq(recipes.slug, recipeSlug),
+        eq(recipes.isPublished, true),
         liveProduct,
       ),
     )

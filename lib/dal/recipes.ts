@@ -1,6 +1,6 @@
 import 'server-only'
-import { and, desc, eq, ilike } from 'drizzle-orm'
-import { recipes } from '@/db/schema'
+import { and, asc, desc, eq, ilike, sql } from 'drizzle-orm'
+import { productRecipes, products, recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 import { publishProblems, recipeSchema, type RecipeInput } from '@/lib/schemas/recipe'
 import { ownsPath, uniqueSlug, type Owner } from './owner'
@@ -16,6 +16,15 @@ export async function listOwnRecipes(owner: Owner, filter: { q?: string; status?
       photoPath: recipes.photoPath,
       isPublished: recipes.isPublished,
       updatedAt: recipes.updatedAt,
+      // On the storefront when it's in a published cookbook or subscription: the oldest one gives its link.
+      liveProductSlug: sql<string | null>`(${db
+        .select({ slug: products.slug })
+        .from(productRecipes)
+        .innerJoin(products, eq(products.id, productRecipes.productId))
+        .where(and(eq(productRecipes.recipeId, recipes.id), eq(products.status, 'published')))
+        .orderBy(asc(products.createdAt))
+        .limit(1)})`,
+      slug: recipes.slug,
     })
     .from(recipes)
     .where(

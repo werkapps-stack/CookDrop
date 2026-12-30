@@ -5,9 +5,11 @@ import { getTranslations } from 'next-intl/server'
 import { StudioPage, PageHeader } from '@/components/page-header'
 import { PageSkeleton } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
+import { ShareLink } from '@/components/share-link'
 import { buttonVariants } from '@/components/ui/button'
 import { APP_DOMAIN } from '@/lib/config'
 import { requireCreator } from '@/lib/dal/creators'
+import { storefrontUrl } from '@/lib/links'
 import { createRecipeAction } from '../actions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,9 +36,13 @@ async function StudioHome() {
         <p className="mt-1 text-lg font-semibold break-all" data-testid="creator-link">
           {APP_DOMAIN}/@{creator.handle}
         </p>
-        <Link href={`/@${creator.handle}`} className={`${buttonVariants({ variant: 'outline', size: 'sm' })} mt-4`}>
-          {t('viewStorefront')}
-        </Link>
+        <p className="mt-1 text-sm text-muted-foreground">{t('linkHint')}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <ShareLink url={storefrontUrl(creator.handle)} title={creator.displayName} />
+          <Link href={`/@${creator.handle}`} className={buttonVariants({ variant: 'ghost' })}>
+            {t('viewStorefront')}
+          </Link>
+        </div>
       </section>
       {creator.payoutStatus !== 'ready' && (
         <section className="flex flex-col gap-3 rounded-xl border-2 border-primary/30 bg-card p-6 shadow-card">

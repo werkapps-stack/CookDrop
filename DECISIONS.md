@@ -176,6 +176,15 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - Magic-link tokens left in `verification` hold the email until they expire (24 h at most). Rate-limit keys are hashed.
 - M4 must extend this: orders and invoices are kept for German tax retention (10 years), anonymised, not deleted. Decide whether buyers keep access to a deleted creator's cookbooks they paid for.
 
+## D22 Links from Instagram straight to a cookbook or recipe (2026-12-31)
+
+- **Use case:** a creator posts a reel and links the cookbook, or the recipe in the video, so viewers can buy. Instagram makes links clickable only in the bio, story link stickers and DMs; caption and comment links aren't. So creators need easy-to-copy links for the storefront, each cookbook and each recipe.
+- **Links go to our pages, never straight to Stripe Checkout.** Checkout sessions expire and can't tell an owner from a new buyer. Our page carries the preview, the price and (M4) the withdrawal waiver; checkout is one tap from there.
+- **Recipe links:** `/@handle/cookbook/r/recipe`. A free preview shows the full recipe. A locked recipe shows a teaser: photo, title, times, servings, diets, the number of ingredients and steps, and "Unlock with <cookbook> — <price>". The teaser query never selects ingredients or steps (tested). A recipe in several live cookbooks links via the oldest one.
+- **Copy and Share buttons:** on the studio home (storefront), on each published product and on each recipe in a live product. Share opens the phone's share sheet (Instagram story, DM); Copy falls back to a prompt in old in-app browsers.
+- **A single recipe for sale is a one-recipe cookbook.** No new product type; checkout, tax and access stay one flow.
+- **Next:** M4 makes the button buy, then `?ref=` attribution on orders (which reel sold).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

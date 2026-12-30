@@ -1,6 +1,6 @@
 import 'server-only'
 import { cacheTag } from 'next/cache'
-import { getPreviewRecipe, getProductPage, getStorefront } from '@/lib/dal/public'
+import { getPreviewRecipe, getProductPage, getRecipeTeaser, getStorefront } from '@/lib/dal/public'
 import { tags } from '@/lib/cache-tags'
 import { HANDLE_PATTERN } from '@/lib/schemas/creator'
 import { SLUG_PATTERN } from '@/lib/slug'
@@ -37,6 +37,15 @@ export async function previewData(handle: string, productSlug: string, recipeSlu
   cacheTag(tags.handle(handle))
   if (!validHandle(handle) || !validSlug(productSlug) || !validSlug(recipeSlug)) return null
   const data = await getPreviewRecipe(handle, productSlug, recipeSlug)
+  if (data) cacheTag(tags.creator(data.creatorId))
+  return data
+}
+
+export async function teaserData(handle: string, productSlug: string, recipeSlug: string) {
+  'use cache'
+  cacheTag(tags.handle(handle))
+  if (!validHandle(handle) || !validSlug(productSlug) || !validSlug(recipeSlug)) return null
+  const data = await getRecipeTeaser(handle, productSlug, recipeSlug)
   if (data) cacheTag(tags.creator(data.creatorId))
   return data
 }

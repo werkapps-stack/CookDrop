@@ -107,7 +107,7 @@ async function Product({ params }: Pick<Props, 'params'>) {
                   {r.isPreview ? (
                     <RecipeCard recipe={r} href={`${base}/${product.slug}/r/${r.slug}`} badge={t('freePreview')} />
                   ) : (
-                    <RecipeCard recipe={r} locked />
+                    <RecipeCard recipe={r} href={`${base}/${product.slug}/r/${r.slug}`} locked />
                   )}
                 </li>
               ))}
