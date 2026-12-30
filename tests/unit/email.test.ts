@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { escapeHtml, html } from '@/lib/email/html'
-import { magicLinkEmail } from '@/lib/email/templates/magic-link'
+import { actionEmail, noticeEmail } from '@/lib/email/templates/action'
 
 const copy = { preview: 'Your link', heading: 'Sign in', body: 'Tap below.', button: 'Sign in', ignore: 'Ignore this.' }
 
@@ -12,7 +12,7 @@ describe('email html', () => {
 
   it('magic link: escaped link in html, plain link in text', () => {
     const url = 'https://cookdrop.app/auth/verify?token=abc&next=%2Fstudio'
-    const mail = magicLinkEmail({ url, t: { ...copy, heading: 'Hi <script>' } })
+    const mail = actionEmail({ url, t: { ...copy, heading: 'Hi <script>' } })
     expect(mail.html).toMatch(/^<!DOCTYPE html><html lang="en">/)
     expect(mail.html).toContain('href="https://cookdrop.app/auth/verify?token=abc&amp;next=%2Fstudio"')
     expect(mail.html).toContain('Hi &lt;script&gt;')
@@ -20,5 +20,15 @@ describe('email html', () => {
     expect(mail.html).toContain('src="https://cookdrop.app/brand/cookdrop-wordmark.png"')
     expect(mail.text).toContain(url)
     expect(mail.text.startsWith('Hi <script>')).toBe(true) // plain text isn't HTML
+  })
+
+  it('notice: escaped text, no button', () => {
+    const mail = noticeEmail({
+      origin: 'https://cookdrop.app',
+      t: { preview: 'Gone', heading: 'Deleted <b>', body: 'Bye.' },
+    })
+    expect(mail.html).toContain('Deleted &lt;b&gt;')
+    expect(mail.html).not.toContain('<a ')
+    expect(mail.text).toBe('Deleted <b>\n\nBye.\n')
   })
 })

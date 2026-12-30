@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
 import { requireCreator } from '@/lib/dal/creators'
@@ -10,6 +11,7 @@ import { deleteDraftProduct, saveProduct, setProductStatus } from '@/lib/dal/pro
 import { saveProfile } from '@/lib/dal/profile'
 import { rateLimit } from '@/lib/dal/rate-limit'
 import { createRecipe, deleteRecipe, saveRecipe } from '@/lib/dal/recipes'
+import { recordUpload, sweepUploads } from '@/lib/dal/uploads'
 import { toWebp } from '@/lib/images'
 import type { ProductInput } from '@/lib/schemas/product'
 import type { ProfileInput } from '@/lib/schemas/profile'
@@ -23,6 +25,15 @@ import { putObject } from '@/lib/storage'
 
 const IMAGE_KINDS = new Set(['recipe', 'product', 'avatar', 'cover'])
 
+/** After the response: delete this creator's uploads that were never saved (D20). */
+function sweepLater(creator: { id: string }) {
+  after(() =>
+    sweepUploads(creator).catch((error) =>
+      console.warn('[storage] sweep failed', error instanceof Error ? error.name : 'unknown'),
+    ),
+  )
+}
+
 export async function uploadImage(formData: FormData): Promise<ActionResult<string>> {
   const { creator } = await requireCreator('/studio')
   const kind = String(formData.get('kind'))
@@ -33,6 +44,7 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
   const image = await toWebp(Buffer.from(await file.arrayBuffer()))
   if (!image.ok) return image
   const path = `${creator.id}/${kind}/${randomUUID()}.webp`
+  await recordUpload(creator, path)
   try {
     await putObject(path, image.data, 'image/webp')
   } catch (error) {
@@ -41,6 +53,7 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
     console.error('[storage] upload failed', code.trim())
     return { ok: false, error: 'uploadFailed' }
   }
+  sweepLater(creator)
   return { ok: true, data: path }
 }
 
@@ -57,6 +70,7 @@ export async function saveRecipeAction(id: string, input: RecipeInput): Promise<
   const result = await saveRecipe(creator, id, input)
   if (!result.ok) return { ok: false, error: result.error, details: 'problems' in result ? result.problems : undefined }
   updateTag(tags.creator(creator.id))
+  sweepLater(creator)
   return { ok: true }
 }
 
@@ -74,6 +88,7 @@ export async function saveProductAction(id: string | null, input: ProductInput):
   const result = await saveProduct(creator, id, input)
   if (!result.ok) return result
   updateTag(tags.creator(creator.id))
+  sweepLater(creator)
   if (!id) redirect(`/studio/products/${result.id}`)
   return { ok: true }
 }
@@ -102,6 +117,7 @@ export async function saveProfileAction(input: ProfileInput): Promise<ActionResu
   const result = await saveProfile(creator, input)
   if (!result.ok) return result
   updateTag(tags.creator(creator.id))
+  sweepLater(creator)
   updateTag(tags.handle(creator.handle))
   updateTag(tags.handle(result.handle))
   return { ok: true }

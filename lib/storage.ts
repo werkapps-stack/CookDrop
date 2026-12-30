@@ -45,12 +45,17 @@ export async function getObject(path: string) {
   }
 }
 
-/** Best effort: a leftover file costs cents; a failed save would cost the user's work. */
-export async function deleteObject(path: string | null | undefined): Promise<void> {
-  if (!path) return
+/**
+ * Never throws: a failed delete must not fail the user's save. Returns false on failure so the
+ * caller can keep track of the file and retry later (lib/dal/uploads.ts). Deleting a file that's
+ * already gone counts as success.
+ */
+export async function deleteObject(path: string): Promise<boolean> {
   try {
     await s3.send(new DeleteObjectCommand({ Bucket: env.AWS_BUCKET, Key: key(path) }))
+    return true
   } catch (error) {
     console.warn('[storage] delete failed', error instanceof Error ? error.name : 'unknown')
+    return false
   }
 }

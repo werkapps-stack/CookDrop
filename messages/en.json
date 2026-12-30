@@ -27,7 +27,8 @@
     "archived": "Archived",
     "optional": "optional",
     "new": "New",
-    "home": "Go home"
+    "home": "Go home",
+    "account": "Account"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -38,6 +39,7 @@
     "handleTaken": "That handle is taken. Try another one.",
     "displayNameRequired": "Enter the name your followers know you by.",
     "alreadyCreator": "You already have a storefront.",
+    "payoutsOpen": "We couldn't close your payout account. If money is still on its way to you, wait for the payout, then try again.",
     "linkInvalid": "This link has expired or was already used. Request a new one below.",
     "titleRequired": "Add a title.",
     "slugInvalid": "Use lowercase letters, numbers and dashes.",
@@ -121,6 +123,20 @@
     "payoutsSetupBody": "You can publish products once payouts are set up.",
     "payoutsReview": "Stripe is checking your payout details."
   },
+  "account": {
+    "title": "Account",
+    "signedInAs": "Signed in as {email}",
+    "deleteTitle": "Delete account",
+    "deleteBuyer": "Deletes your account and your library. This can't be undone.",
+    "deleteCreator": "Deletes your account, your storefront {url}, all your recipes, cookbooks and photos, and closes your payout account. This can't be undone.",
+    "deleteRequest": "Email me a confirmation link",
+    "deleteSent": "Check your email. The confirmation link works for 30 minutes.",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "Your account and everything in it will be deleted for good.",
+    "confirmButton": "Delete my account",
+    "deletedTitle": "Your account is deleted",
+    "deletedBody": "Everything is gone. Thanks for cooking with us."
+  },
   "library": {
     "title": "Your library",
     "emptyTitle": "No cookbooks yet",
@@ -134,6 +150,20 @@
       "body": "Tap the button to log in. The link works for 24 hours and can be used once.",
       "button": "Log in",
       "ignore": "If you didn't ask for this, you can ignore this email."
+    },
+    "deleteConfirm": {
+      "subject": "Confirm deleting your {app} account",
+      "preview": "One tap to confirm deleting your {app} account",
+      "heading": "Delete your {app} account?",
+      "body": "Tap the button to confirm. The link works for 30 minutes. Deleting removes your account and everything in it, and can't be undone.",
+      "button": "Confirm deletion",
+      "ignore": "If you didn't ask for this, ignore this email. Your account stays as it is."
+    },
+    "deleted": {
+      "subject": "Your {app} account is deleted",
+      "preview": "Your {app} account and everything in it are deleted",
+      "heading": "Your account is deleted",
+      "body": "Your {app} account and everything in it are deleted. If you didn't do this, reply to this email."
     }
   },
   "units": {

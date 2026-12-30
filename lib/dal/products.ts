@@ -3,8 +3,8 @@ import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
 import { creators, productRecipes, products, recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 import { productSchema, type ProductInput } from '@/lib/schemas/product'
-import { deleteObject } from '@/lib/storage'
 import { ownsPath, type Owner } from './owner'
+import { discardImages } from './uploads'
 
 const byOwner = (owner: Owner, id: string) => and(eq(products.id, id), eq(products.creatorId, owner.id))
 
@@ -101,7 +101,7 @@ export async function saveProduct(owner: Owner, id: string | null, input: Produc
     return { ok: true, id: productId }
   })
 
-  if (result.ok) await deleteObject(replacedCover)
+  if (result.ok) await discardImages(owner, [replacedCover])
   return result
 }
 
@@ -141,6 +141,6 @@ export async function deleteDraftProduct(owner: Owner, id: string): Promise<bool
     .where(and(byOwner(owner, id), eq(products.status, 'draft')))
     .returning({ coverPath: products.coverPath })
   if (!row) return false
-  await deleteObject(row.coverPath)
+  await discardImages(owner, [row.coverPath])
   return true
 }

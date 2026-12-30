@@ -4,6 +4,8 @@ export const APP_DOMAIN = 'cookdrop.app'
 
 /** Magic links stay valid this long (spec: 24 h, single use). */
 export const MAGIC_LINK_TTL_SECONDS = 60 * 60 * 24
+/** The emailed link that confirms deleting an account. */
+export const DELETE_LINK_TTL_SECONDS = 60 * 30
 
 /** Handles that would collide with app routes or impersonate us. */
 export const RESERVED_HANDLES = new Set([

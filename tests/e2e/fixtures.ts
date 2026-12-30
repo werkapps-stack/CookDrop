@@ -17,22 +17,26 @@ export { expect }
 export const uniqueEmail = () => `buyer-${crypto.randomUUID().slice(0, 8)}@test.cookdrop.app`
 export const uniqueHandle = () => `h${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`
 
-/** Latest magic link sent to `email`, read from the outbox the test server writes. */
-export async function magicLinkFor(email: string): Promise<string> {
+/** Latest link to `path` emailed to `email`, read from the outbox the test server writes. */
+export async function emailedLink(email: string, path: string): Promise<string> {
+  const pattern = new RegExp(`https?://\\S+${path.replaceAll('/', '\\/')}\\?[^\\s\\])]+`)
   for (let attempt = 0; attempt < 50; attempt++) {
     const lines = await readFile('.outbox/mail.jsonl', 'utf8').catch(() => '')
-    const mail = lines
+    const url = lines
       .trim()
       .split('\n')
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { to: string; text: string })
-      .findLast((m) => m.to === email)
-    const url = mail?.text.match(/https?:\/\/\S+\/auth\/verify\?[^\s\])]+/)?.[0]
+      .filter((m) => m.to === email)
+      .map((m) => m.text.match(pattern)?.[0])
+      .findLast(Boolean)
     if (url) return url
     await new Promise((r) => setTimeout(r, 100))
   }
-  throw new Error(`No magic link for ${email}`)
+  throw new Error(`No ${path} link for ${email}`)
 }
+
+export const magicLinkFor = (email: string) => emailedLink(email, '/auth/verify')
 
 /**
  * Full magic-link login; returns once signed in. Opens `start` first, or continues on the

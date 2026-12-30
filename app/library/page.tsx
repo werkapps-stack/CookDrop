@@ -1,8 +1,10 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { PageSkeleton, SiteHeader } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
+import { buttonVariants } from '@/components/ui/button'
 import { requireViewer } from '@/lib/dal/viewer'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,10 +22,13 @@ export default function LibraryPage() {
 /** M1 placeholder: owned cookbooks arrive in M4. */
 async function Library() {
   await requireViewer('/library')
-  const t = await getTranslations('library')
+  const [t, tCommon] = await Promise.all([getTranslations('library'), getTranslations('common')])
   return (
     <>
       <SiteHeader>
+        <Link href="/account" className={buttonVariants({ variant: 'ghost' })}>
+          {tCommon('account')}
+        </Link>
         <SignOutButton />
       </SiteHeader>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-12">

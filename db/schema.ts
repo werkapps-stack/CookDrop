@@ -225,3 +225,18 @@ export const rateLimits = pgTable('rate_limits', {
   windowStart: timestamp({ withTimezone: true }).notNull().defaultNow(),
   count: integer().notNull().default(0),
 })
+
+/**
+ * Every stored image, so files that were uploaded but never saved, or whose delete failed, still
+ * get removed from storage (lib/dal/uploads.ts, DECISIONS D20). No foreign key: a row must outlive
+ * its creator so the file can still be cleaned up.
+ */
+export const uploads = pgTable(
+  'uploads',
+  {
+    path: text().primaryKey(),
+    creatorId: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.creatorId, t.createdAt)],
+)

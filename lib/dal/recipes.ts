@@ -3,8 +3,8 @@ import { and, desc, eq, ilike } from 'drizzle-orm'
 import { recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 import { publishProblems, recipeSchema, type RecipeInput } from '@/lib/schemas/recipe'
-import { deleteObject } from '@/lib/storage'
 import { ownsPath, uniqueSlug, type Owner } from './owner'
+import { discardImages } from './uploads'
 
 const byOwner = (owner: Owner, id: string) => and(eq(recipes.id, id), eq(recipes.creatorId, owner.id))
 
@@ -77,13 +77,13 @@ export async function saveRecipe(owner: Owner, id: string, input: RecipeInput): 
   })
 
   if (replacedPhoto === undefined) return { ok: false, error: 'notFound' }
-  await deleteObject(replacedPhoto)
+  await discardImages(owner, [replacedPhoto])
   return { ok: true }
 }
 
 export async function deleteRecipe(owner: Owner, id: string): Promise<boolean> {
   const [row] = await db.delete(recipes).where(byOwner(owner, id)).returning({ photoPath: recipes.photoPath })
   if (!row) return false
-  await deleteObject(row.photoPath)
+  await discardImages(owner, [row.photoPath])
   return true
 }

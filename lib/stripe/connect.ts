@@ -61,3 +61,17 @@ export async function fetchPayoutStatus(accountId: string): Promise<PayoutStatus
   })
   return payoutStatus(account)
 }
+
+/**
+ * Closes a creator's payout account when they delete their Cookdrop account. An account Stripe no
+ * longer has counts as closed. Anything else (e.g. money still on its way to the creator) throws,
+ * so the deletion stops and nothing is lost.
+ */
+export async function closeRecipientAccount(accountId: string): Promise<void> {
+  try {
+    await stripe().v2.core.accounts.close(accountId, { applied_configurations: ['recipient'] })
+  } catch (error) {
+    if ((error as { code?: string }).code === 'resource_missing') return
+    throw error
+  }
+}

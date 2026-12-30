@@ -3,8 +3,8 @@ import { and, eq, ne } from 'drizzle-orm'
 import { creators } from '@/db/schema'
 import { db } from '@/lib/db'
 import { profileSchema, type ProfileInput } from '@/lib/schemas/profile'
-import { deleteObject } from '@/lib/storage'
 import { ownsPath, type Owner } from './owner'
+import { discardImages } from './uploads'
 
 export async function getOwnProfile(owner: Owner) {
   const [row] = await db
@@ -57,7 +57,9 @@ export async function saveProfile(owner: Owner, input: ProfileInput): Promise<Sa
     })
 
   if (!outcome) return { ok: false, error: 'handleTaken' }
-  if (outcome.avatarPath !== data.avatarPath) await deleteObject(outcome.avatarPath)
-  if (outcome.coverPath !== data.coverPath) await deleteObject(outcome.coverPath)
+  await discardImages(owner, [
+    outcome.avatarPath !== data.avatarPath ? outcome.avatarPath : null,
+    outcome.coverPath !== data.coverPath ? outcome.coverPath : null,
+  ])
   return { ok: true, handle: data.handle }
 }

@@ -155,6 +155,27 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - Icons: `app/icon.svg` and `app/favicon.ico` use the small geometry on tomato; `app/apple-icon.png` is a full-bleed square, which iOS rounds itself. Emails use a PNG of the lockup (`public/brand/cookdrop-wordmark.png`), because mail clients strip SVG.
 - Left out for now: the mono variant (for PDF watermarks, when PDFs exist).
 
+## D20 Images leave storage when the app stops using them (2026-12-30)
+
+- Every upload is recorded in `uploads` before the file is stored, so no file in the bucket is untracked.
+- A save that replaces or removes an image, or a deleted recipe or product, deletes the old file at once. Exception: when something else of the same creator still uses it.
+- Uploads that are never saved (replaced or removed before saving, or the editor closed) are swept after 24 h. The sweep runs per creator after each upload and save (`after()`, so it never slows the response). No cron job needed. The 24 h grace means an open editor can still save its photo.
+- A failed delete stays recorded and is retried by the next sweep. The table has no foreign key, so rows outlive a deleted creator. Account deletion (later) must sweep with no grace period.
+- Files uploaded before this change aren't recorded. Those still in use are deleted normally when replaced; never-saved ones from the test period stay.
+
+## D21 Account deletion (2026-12-30)
+
+- Settings at `/account`, linked from the library header and the studio profile page. Signed-in users ask for deletion there and get a confirmation link by email: single-use, 30 minutes, stored only as a SHA-256 hash in `verification`. A new request voids the old link. Rate limit: 3 an hour.
+- The link opens `/account/delete`, which needs a tap, so email scanners can't trigger it. The link alone is enough (it proves control of the email, as a login does), so it works on any device.
+- Order of work:
+  1. Close the Stripe payout account (v2 `close`, recipient configuration). If Stripe refuses, e.g. money is still on its way, nothing is deleted and the user sees why.
+  2. In one transaction, record all the creator's image paths in `uploads` (including files from before tracking), then delete the user. That cascades to sessions, auth accounts, the creator, recipes and products.
+  3. Purge the files of every deleted creator. A failed file delete stays recorded and is retried on the next deletion.
+  4. Clear the storefront cache tags, send a "your account is deleted" email, and clear this browser's session cookie.
+- The handle is free for someone else straight away. Revisit if impersonation becomes a concern.
+- Magic-link tokens left in `verification` hold the email until they expire (24 h at most). Rate-limit keys are hashed.
+- M4 must extend this: orders and invoices are kept for German tax retention (10 years), anonymised, not deleted. Decide whether buyers keep access to a deleted creator's cookbooks they paid for.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
