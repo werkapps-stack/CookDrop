@@ -17,11 +17,13 @@ type Props = {
   value: string | null
   onChange: (path: string | null) => void
   aspect?: '4/5' | '16/9' | '1/1'
+  /** Profile photo: a round thumbnail with the buttons beside it. */
+  round?: boolean
   className?: string
 }
 
 /** Choose, drop or paste a photo. Uploads immediately and returns the stored path. */
-export function ImageUpload({ label, kind, value, onChange, aspect = '4/5', className }: Props) {
+export function ImageUpload({ label, kind, value, onChange, aspect = '4/5', round = false, className }: Props) {
   const t = useTranslations()
   const inputId = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -60,58 +62,74 @@ export function ImageUpload({ label, kind, value, onChange, aspect = '4/5', clas
       <label htmlFor={inputId} className="text-sm font-medium">
         {label}
       </label>
-      <div
-        tabIndex={0}
-        onPaste={onPaste}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        aria-busy={pending}
-        className={cn(
-          'relative overflow-hidden rounded-lg border-2 border-dashed border-input focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-          dragging && 'border-primary',
-        )}
-      >
-        {value ? (
-          <RecipePhoto path={value} alt="" aspect={aspect} sizes="(min-width: 1024px) 400px, 100vw" />
-        ) : (
-          <div
-            className="grid place-items-center gap-2 p-6 text-center text-sm text-muted-foreground"
-            style={{ aspectRatio: aspect }}
-          >
-            <ImagePlus aria-hidden className="size-8" />
-            {t('image.dropHint')}
-          </div>
-        )}
-        {pending && (
-          <div className="absolute inset-0 grid place-items-center bg-background/70 text-sm font-medium" role="status">
-            {t('image.uploading')}
-          </div>
-        )}
-      </div>
-      <input
-        ref={input}
-        id={inputId}
-        type="file"
-        accept={ACCEPT}
-        className="sr-only"
-        onChange={(e) => {
-          upload(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => input.current?.click()}>
-          {value ? t('image.replace') : t('image.choose')}
-        </Button>
-        {value && (
-          <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => onChange(null)}>
-            {t('image.remove')}
+      <div className={cn('flex flex-col gap-2', round && 'flex-row items-center gap-4')}>
+        <div
+          tabIndex={0}
+          onPaste={onPaste}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          aria-busy={pending}
+          className={cn(
+            'relative overflow-hidden rounded-lg border-2 border-dashed border-input focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+            round && 'size-24 shrink-0 rounded-full',
+            value && 'border-solid border-transparent',
+            dragging && 'border-primary',
+          )}
+        >
+          {value ? (
+            <RecipePhoto
+              path={value}
+              alt=""
+              aspect={round ? '1/1' : aspect}
+              sizes={round ? '96px' : '(min-width: 1024px) 400px, 100vw'}
+            />
+          ) : (
+            <div
+              className={cn(
+                'grid place-items-center gap-2 text-center text-sm text-muted-foreground',
+                round ? 'size-full' : 'p-6',
+              )}
+              style={round ? undefined : { aspectRatio: aspect }}
+            >
+              <ImagePlus aria-hidden className={round ? 'size-6' : 'size-8'} />
+              {!round && t('image.dropHint')}
+            </div>
+          )}
+          {pending && (
+            <div
+              className="absolute inset-0 grid place-items-center bg-background/70 text-sm font-medium"
+              role="status"
+            >
+              {t('image.uploading')}
+            </div>
+          )}
+        </div>
+        <input
+          ref={input}
+          id={inputId}
+          type="file"
+          accept={ACCEPT}
+          className="sr-only"
+          onChange={(e) => {
+            upload(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+        <div className={cn('flex flex-wrap gap-2', round && 'flex-col items-start')}>
+          <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => input.current?.click()}>
+            {value ? t('image.replace') : t('image.choose')}
           </Button>
-        )}
+          {value && (
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => onChange(null)}>
+              {t('image.remove')}
+            </Button>
+          )}
+          {round && !value && <p className="text-xs text-muted-foreground">{t('image.dropHint')}</p>}
+        </div>
       </div>
       {error && (
         <p role="alert" className="text-xs text-destructive">

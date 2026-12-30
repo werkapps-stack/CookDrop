@@ -71,18 +71,12 @@ export function ProfileEditor({ initial }: { initial: ProfileInput }) {
           )}
         </div>
 
-        <div className="grid grid-cols-[8rem_1fr] gap-4">
+        <div className="flex flex-col gap-6">
           <Controller
             control={control}
             name="avatarPath"
             render={({ field }) => (
-              <ImageUpload
-                label={t('avatar')}
-                kind="avatar"
-                aspect="1/1"
-                value={field.value}
-                onChange={field.onChange}
-              />
+              <ImageUpload label={t('avatar')} kind="avatar" round value={field.value} onChange={field.onChange} />
             )}
           />
           <Controller
