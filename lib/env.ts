@@ -41,6 +41,8 @@ const schema = z.object({
     .default('cookdrop'),
   // Test mode only until go-live: a live key is refused here on purpose (DECISIONS D14).
   STRIPE_SECRET_KEY: isDeployed ? stripeTestKey : stripeTestKey.optional(),
+  // Signing secret of the checkout event destination (snapshot events, /api/stripe/webhook).
+  STRIPE_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
   // Signing secret of the Accounts v2 event destination (thin events).
   STRIPE_CONNECT_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),

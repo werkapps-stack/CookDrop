@@ -33,6 +33,17 @@ export const productStatus = pgEnum('product_status', ['draft', 'published', 'ar
 export const billingInterval = pgEnum('billing_interval', ['month', 'year'])
 /** Where a creator stands with Stripe payouts (DECISIONS D14). Only `ready` can publish. */
 export const payoutStatus = pgEnum('payout_status', ['none', 'action_required', 'in_review', 'ready', 'rejected'])
+/** Spec values plus `pending` (SEPA and other delayed methods) and `failed` (DECISIONS D11). */
+export const orderStatus = pgEnum('order_status', [
+  'pending',
+  'paid',
+  'failed',
+  'partially_refunded',
+  'refunded',
+  'disputed',
+  'dispute_lost',
+])
+export const entitlementStatus = pgEnum('entitlement_status', ['active', 'past_due', 'canceled', 'revoked'])
 
 // ── Auth (Better Auth core tables; `user` replaces the spec's `profiles`, DECISIONS D4) ──
 
@@ -189,8 +200,6 @@ export const products = pgTable(
     priceCents: integer().notNull(),
     currency: text().notNull().default('eur'),
     interval: billingInterval(),
-    stripeProductId: text(),
-    stripePriceId: text(),
     status: productStatus().notNull().default('draft'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -216,6 +225,73 @@ export const productRecipes = pgTable(
   },
   (t) => [primaryKey({ columns: [t.productId, t.recipeId] }), index().on(t.recipeId)],
 )
+
+// ── Orders and access (M4, DECISIONS D23) ──
+
+/**
+ * One row per Checkout Session. Written only by the Stripe webhook. The buyer, product and creator
+ * links become null when those are deleted: the order stays for the books (Stripe ids and amounts,
+ * no email). All amounts are integer cents in `currency`.
+ */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    buyerId: uuid().references(() => user.id, { onDelete: 'set null' }),
+    productId: uuid().references(() => products.id, { onDelete: 'set null' }),
+    creatorId: uuid().references(() => creators.id, { onDelete: 'set null' }),
+    stripeCheckoutSessionId: text().notNull().unique(),
+    stripePaymentIntentId: text(),
+    stripeChargeId: text(),
+    stripeTransferId: text(),
+    stripeInvoiceId: text(),
+    amountSubtotal: integer().notNull(),
+    amountDiscount: integer().notNull().default(0),
+    amountTax: integer().notNull().default(0),
+    amountTotal: integer().notNull(),
+    stripeFeeAmount: integer().notNull().default(0),
+    platformFeeAmount: integer().notNull().default(0),
+    creatorAmount: integer().notNull().default(0),
+    amountRefunded: integer().notNull().default(0),
+    currency: text().notNull(),
+    buyerCountry: text(),
+    withdrawalWaiverAt: timestamp({ withTimezone: true }),
+    // One-time sign-in on the success page. Set at once for buyers who already had an account.
+    signinUsedAt: timestamp({ withTimezone: true }),
+    status: orderStatus().notNull().default('pending'),
+    createdAt: createdAt(),
+    paidAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.buyerId), index().on(t.creatorId, t.createdAt)],
+)
+
+/** What a buyer can open. One row per buyer and product. */
+export const entitlements = pgTable(
+  'entitlements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    buyerId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    sourceOrderId: uuid().references(() => orders.id, { onDelete: 'set null' }),
+    status: entitlementStatus().notNull().default('active'),
+    currentPeriodEnd: timestamp({ withTimezone: true }), // null for one-off cookbooks
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.buyerId, t.productId), index().on(t.productId)],
+)
+
+/** Stripe events seen by the webhook; one is skipped once `processedAt` is set (DECISIONS D11). */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  processedAt: timestamp({ withTimezone: true }),
+  error: text(),
+})
 
 // ── Infrastructure ──
 

@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { Clock, FileDown, Smartphone, UtensilsCrossed } from 'lucide-react'
 import { RecipeCard } from '@/components/recipe/recipe-card'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
-import { Button } from '@/components/ui/button'
+import { BuyBar, BuyBarSkeleton } from '@/components/checkout/buy-bar'
 import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { assetUrl } from '@/lib/assets'
 import { formatDuration, formatPrice, totalMinutes } from '@/lib/format'
@@ -130,17 +130,9 @@ async function Product({ params }: Pick<Props, 'params'>) {
         </section>
       </main>
 
-      {/* Sticky buy bar. Checkout arrives in M4. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-        <div className="mx-auto flex max-w-3xl flex-col gap-1">
-          <Button size="lg" className="w-full" disabled aria-describedby="checkout-soon">
-            {cta}
-          </Button>
-          <p id="checkout-soon" className="text-center text-xs text-muted-foreground">
-            {t('checkoutSoon')}
-          </p>
-        </div>
-      </div>
+      <Suspense fallback={<BuyBarSkeleton cta={cta} />}>
+        <BuyBar productId={product.id} cta={cta} />
+      </Suspense>
     </Brand>
   )
 }

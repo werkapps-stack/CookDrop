@@ -7,6 +7,14 @@ export const MAGIC_LINK_TTL_SECONDS = 60 * 60 * 24
 /** The emailed link that confirms deleting an account. */
 export const DELETE_LINK_TTL_SECONDS = 60 * 30
 
+/**
+ * Stripe Tax code for every product (spec: one constant). "General - Electronically Supplied
+ * Services", standard VAT rate. Confirm with the tax advisor: e-books can have reduced rates.
+ */
+export const TAX_CODE = 'txcd_10000000'
+/** The success page can sign a new buyer in once, this long after the order was created (D23). */
+export const CHECKOUT_SIGNIN_WINDOW_MS = 60 * 60 * 1000
+
 /** Handles that would collide with app routes or impersonate us. */
 export const RESERVED_HANDLES = new Set([
   'admin',

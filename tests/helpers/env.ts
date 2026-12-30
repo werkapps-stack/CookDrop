@@ -11,6 +11,7 @@ export const testEnv = {
   E2E_TEST_MODE: 'true',
   // Never called in tests: Stripe requests are mocked (unit) or skipped (E2E seeds payout states).
   STRIPE_SECRET_KEY: 'sk_test_cookdrop_tests',
+  STRIPE_WEBHOOK_SECRET: 'whsec_cookdrop_checkout_tests',
   STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_cookdrop_tests',
   AWS_ENDPOINT: process.env.TEST_AWS_ENDPOINT ?? 'http://127.0.0.1:8333',
   AWS_USE_PATH_STYLE_ENDPOINT: 'true',

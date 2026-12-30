@@ -7,7 +7,7 @@ Changes to the spec (`Cookdrop.app — Implementation Spec for Claude.md`). Wher
 - **Server:** Hetzner Cloud, Germany (Nuremberg or Falkenstein), Ubuntu LTS, provisioned by Ploi. **8 GB RAM** (shared vCPU, about €10–15/month), not 4 GB: Postgres, the Node app and `next build` all run on the same machine.
 - **Runs on the server:** nginx (TLS via Let's Encrypt, reverse proxy), Node 24 LTS running `next start` as a Ploi daemon, PostgreSQL (latest stable). Not the `standalone` output: the server builds the app and already has `node_modules`, so standalone would only add asset-copying steps to the deploy script.
 - **Object storage:** Hetzner Object Storage (S3 API, Germany). Two buckets: `cookdrop-public` (avatars, covers, recipe photos) and `cookdrop-private` (cached PDFs, DB backups). Local disk holds no user data.
-- **Environments:** local (any Postgres 17, set up with `scripts/db-setup.sql`; object storage arrives in M2), `staging.cookdrop.app` (Stripe test mode, the milestone "preview URL"), production later.
+- **Environments:** local (any Postgres 17, set up with `scripts/db-setup.sql`; object storage arrives in M2), `cookdrop.app` as the only server environment until go-live (Stripe test mode; see D16). A staging site comes at go-live.
 - **Replaces:** Vercel and Supabase. Data stays in Germany. Processors for the privacy policy: Hetzner, Ploi, Stripe, Resend, PostHog, Sentry, Anthropic.
 
 ## D2. Data layer: Drizzle ORM + postgres.js
@@ -47,7 +47,7 @@ Ploi scheduler calls `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://
 
 ## D8. CI/CD
 
-GitHub Actions on every push: lint, type check, unit, DB/DAL tests and end-to-end tests (Postgres and MinIO as services). On a green `main`, Actions calls Ploi's deploy webhook for staging. Production deploys are manual in Ploi.
+GitHub Actions on every push: lint, type check, unit, DB/DAL tests and end-to-end tests (Postgres and MinIO as services). On a green `main`, Actions calls Ploi's deploy webhook for `cookdrop.app` (the job is still named `deploy-staging`, D16).
 
 Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sentry source maps), then restart the daemon. Full setup in `docs/DEPLOY.md`. Dependency updates come from Dependabot (built into GitHub, unlike Renovate).
 
@@ -184,6 +184,20 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Copy and Share buttons:** on the studio home (storefront), on each published product and on each recipe in a live product. Share opens the phone's share sheet (Instagram story, DM); Copy falls back to a prompt in old in-app browsers.
 - **A single recipe for sale is a one-recipe cookbook.** No new product type; checkout, tax and access stay one flow.
 - **Next:** M4 makes the button buy, then `?ref=` attribution on orders (which reel sold).
+
+## D23 Checkout, tax, transfers and access (M4 part 1, 2026-12-31)
+
+- **M4 is built in two parts.** Part 1: one-off cookbooks, end to end. Part 2: subscriptions (renewal invoices, test clock). Until then a subscription's buy button says it opens soon and the webhook ignores subscription sessions.
+- **Inline prices instead of synced Stripe Products and Prices** (changes the spec's "Products and prices" row). Each Checkout Session carries `price_data` with the amount, `tax_behavior: 'inclusive'`, the tax code and our ids. There's no sync code and no Price to archive when a price changes; `products.stripe_product_id` and `stripe_price_id` are dropped. Checked against the CookDrop sandbox on 2026-12-31.
+- **Tax:** Stripe Tax with the platform liable (`liability: self`), and invoices issued by the platform (`issuer: self`). The tax code is one constant (`TAX_CODE`, standard-rate electronically supplied services) until the tax advisor confirms it. Adaptive Pricing is off, so the split and the transfer use the product's currency.
+- **Webhook:** `/api/stripe/webhook` takes snapshot events for `checkout.session.completed`, `…async_payment_succeeded` and `…async_payment_failed`, with its own signing secret (`STRIPE_WEBHOOK_SECRET`). It logs each event and re-reads the session from Stripe. The order and access go in one transaction keyed by the session id; then the transfer goes out with idempotency key `transfer_<order id>`. A failed transfer, or a fee that isn't there yet, returns 500 so Stripe retries. Access never waits for the transfer. Lost emails don't trigger retries.
+- **Buyers don't need an account to pay.** The webhook uses the signed-in buyer who started Checkout, or the account with the email typed in Checkout, or creates one with `email_verified = false`.
+- **Success-page sign-in is one tap, not automatic** (the spec says automatic). The tap sends a POST, so link previewers can't use it. It only works for an account the purchase created, while that account is still unverified, within 60 minutes, and once. A server-only Better Auth endpoint (never on an HTTP route) creates the session. When the email's owner first logs in by magic link, Better Auth deletes every session of that unverified account. So someone who pays with another person's email gets no lasting access to that account. Existing accounts use the emailed link.
+- **The welcome email is a magic link** that goes through the login token code, opens the cookbook and works for 24 hours. Stripe sends the receipt.
+- **The withdrawal waiver moved here from M6:** a required checkbox above the buy button, checked by the browser and the server. Its time is stored in `orders.withdrawal_waiver_at` (via session metadata).
+- **Access** means an active entitlement on any product that contains the recipe, or owning the recipe. Buyers keep access when a cookbook is archived. Unpublished recipes are hidden from buyers. `/r/<id>` shows the full recipe; M5 adds the scaler and cook mode.
+- **Orders outlive accounts.** Deleting a buyer, product or creator sets those links to null; the order keeps its Stripe ids and amounts, with no email, for the books.
+- **Creators can't buy their own cookbook.** Checkout also refuses when the creator's payouts aren't `ready`.
 
 ## Open: needs the user
 

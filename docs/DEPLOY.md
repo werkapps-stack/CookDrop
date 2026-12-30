@@ -67,6 +67,7 @@ Security headers come from the app (`next.config.ts`); don't add them in nginx t
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | From Sentry (EU, de.sentry.io) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | From PostHog EU; enable cookieless mode in the project settings |
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`); the app refuses live keys until go-live (D14) |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the checkout event destination (section 8, step 6) |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the Accounts v2 event destination (section 8) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A **Cookdrop-only** IAM user limited to the `cookdrop/` folder (policy below) |
 | `AWS_DEFAULT_REGION` | `eu-central-1` |
@@ -155,4 +156,17 @@ stripe listen --thin-events 'v2.core.account.updated,v2.core.account.closed,v2.c
 ```
 
 Without the webhook, the payouts page still updates when the creator returns from Stripe or taps "Check again".
+
+### Checkout (from M4 on)
+
+5. **(Stripe Dashboard)** Tax → Settings: add the head office address, then registrations for the countries you sell to (test mode: Germany and France are enough for the M4 checks).
+6. **(Stripe Dashboard)** Developers → Event destinations → a second destination for **your account** (snapshot payload), endpoint `https://cookdrop.app/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+7. **(Stripe Dashboard)** Settings → Payment methods: turn on SEPA Direct Debit and any others buyers should see (Apple Pay, Google Pay, PayPal, Klarna). Checkout shows what's on.
+8. **(Stripe Dashboard)** Settings → Customer emails: turn on emails for successful payments, so buyers get their receipt from Stripe (live mode only; test mode sends none).
+9. **Locally**, forward checkout events and put the printed `whsec_…` into `.env.local` as `STRIPE_WEBHOOK_SECRET`:
+
+```sh
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed \
+  --forward-to localhost:3000/api/stripe/webhook
+```
 

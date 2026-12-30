@@ -59,7 +59,12 @@
     "priceInvalid": "Enter a price like 19 or 6.99.",
     "payoutsNotReady": "Set up payouts before publishing.",
     "payoutsStripe": "We couldn't reach Stripe. Please try again in a minute.",
-    "countryInvalid": "Choose a country from the list."
+    "countryInvalid": "Choose a country from the list.",
+    "waiverRequired": "Tick the box to confirm immediate access, then try again.",
+    "notForSale": "This cookbook isn't for sale right now.",
+    "ownProduct": "This is your own cookbook.",
+    "checkoutFailed": "Checkout couldn't open. Please try again in a moment.",
+    "signinExpired": "This sign-in has already been used or has expired. Use the link we emailed you."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -147,7 +152,10 @@
   "library": {
     "title": "Your library",
     "emptyTitle": "No cookbooks yet",
-    "emptyBody": "When you buy a cookbook, it shows up here."
+    "emptyBody": "When you buy a cookbook, it shows up here.",
+    "nav": "Library",
+    "byCount": "by {name} · {count, plural, one {# recipe} other {# recipes}}",
+    "back": "Back to your library"
   },
   "email": {
     "magicLink": {
@@ -171,6 +179,22 @@
       "preview": "Your {app} account and everything in it are deleted",
       "heading": "Your account is deleted",
       "body": "Your {app} account and everything in it are deleted. If you didn't do this, reply to this email."
+    },
+    "welcome": {
+      "subject": "You're in: {title}",
+      "preview": "{title} by {creator} is ready in your library",
+      "heading": "You're in! Let's cook.",
+      "body": "{title} by {creator} is in your {app} library. Tap the button to open it on any device.",
+      "button": "Open my cookbook",
+      "ignore": "The button works for 24 hours. After that, log in to {app} with this email address. Your receipt comes from Stripe in a separate email."
+    },
+    "paymentFailed": {
+      "subject": "Your payment for {title} didn't go through",
+      "preview": "Your bank declined the payment for {title}",
+      "heading": "Your payment didn't go through",
+      "body": "Your bank didn't complete the payment for {title}, so nothing was charged. You can try again with another payment method.",
+      "button": "Try again",
+      "ignore": "If you've changed your mind, you can ignore this email."
     }
   },
   "units": {
@@ -323,7 +347,7 @@
     "by": "by {name}",
     "getCookbook": "Get the cookbook — {price}",
     "join": "Join for {price}",
-    "checkoutSoon": "Checkout opens soon.",
+    "checkoutSoon": "Subscriptions open soon.",
     "inside": "What's inside",
     "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
     "timeRange": "{min}–{max} per recipe",
@@ -342,7 +366,13 @@
     "faqCancelQ": "How do I cancel a subscription?",
     "faqCancelA": "Anytime, in one click from your account. You keep access until the end of the period you paid for.",
     "notFoundTitle": "This cookbook isn't available",
-    "notFoundBody": "It may have been removed or the link is wrong."
+    "notFoundBody": "It may have been removed or the link is wrong.",
+    "waiver": "I want immediate access and understand that I lose my right of withdrawal once access starts.",
+    "toCheckout": "Opening secure checkout…",
+    "openInLibrary": "Open in your library",
+    "yourProduct": "This is your cookbook. Buyers see the buy button here.",
+    "editInStudio": "Edit in studio",
+    "unavailable": "Not for sale right now. Check back soon."
   },
   "recipe": {
     "servings": "{count, plural, one {# serving} other {# servings}}",
@@ -385,5 +415,24 @@
     "rejectedTitle": "Stripe can't pay you yet",
     "rejectedBody": "Stripe couldn't verify this account. Open your Stripe dashboard for details, or email us and we'll help.",
     "stripeNote": "Payments and payouts are handled by Stripe. We never see your bank details."
+  },
+  "checkout": {
+    "paidTitle": "You're in! Let's cook.",
+    "paidBody": "{title} is ready in your library.",
+    "open": "Open my cookbook",
+    "emailToo": "We also emailed you a link, so you can open it on any device.",
+    "checkEmail": "We emailed you a link to open your cookbook. Use the same email address to log in on any device.",
+    "logIn": "Log in",
+    "waitingTitle": "Payment received",
+    "waitingBody": "We're unlocking your cookbook. This takes a few seconds.",
+    "unlocking": "Unlocking…",
+    "slow": "This is taking longer than usual. Your cookbook will arrive by email in a few minutes.",
+    "pendingTitle": "Your payment is on its way",
+    "pendingBody": "Bank payments can take a few working days. We'll email you as soon as your cookbook is ready.",
+    "failedTitle": "Your payment didn't go through",
+    "failedBody": "Nothing was charged. You can try again with another payment method.",
+    "unknownTitle": "We couldn't find this payment",
+    "unknownBody": "The link looks incomplete. If you paid, check your email for your cookbook.",
+    "home": "Go to the homepage"
   }
 }

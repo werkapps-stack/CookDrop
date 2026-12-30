@@ -120,7 +120,8 @@ test('a creator builds a cookbook and visitors can browse it', async ({ page, br
     await expect(visitor).toHaveURL(`/@${handle}/weeknight-dinners`)
     await expect(visitor.getByRole('heading', { level: 1, name: 'Weeknight Dinners' })).toBeVisible()
     await expect(visitor.getByText('€12.50').first()).toBeVisible()
-    await expect(visitor.getByRole('button', { name: /Get the cookbook/ })).toBeDisabled()
+    await expect(visitor.getByRole('button', { name: /Get the cookbook/ })).toBeEnabled()
+    await expect(visitor.getByRole('checkbox', { name: /I want immediate access/ })).toBeVisible()
     await expectNoHorizontalScroll(visitor)
 
     // Locked recipes show as cards; their ingredients never reach the page.

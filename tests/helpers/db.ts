@@ -33,3 +33,49 @@ export async function setPayoutStatusFor(
     await sql.end()
   }
 }
+
+/**
+ * E2E stand-in for a Stripe purchase: what the checkout webhook writes for a paid session (a new,
+ * unverified buyer, a paid order, access). The webhook itself is covered by tests/db/checkout.test.ts
+ * and the real Checkout by the manual run in PLAN.md (M4).
+ */
+export async function seedPurchase() {
+  const sql = postgres(testEnv.DATABASE_URL, { max: 1 })
+  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 10)
+  try {
+    const [creatorUser] = await sql`
+      insert into "user" (email, email_verified, role) values (${`c-${id}@test.cookdrop.app`}, true, 'creator') returning id`
+    const handle = `s${id}`
+    const [creator] = await sql`
+      insert into creators (user_id, handle, display_name, payout_status, stripe_account_id)
+      values (${creatorUser!.id}, ${handle}, 'Seeded Cook', 'ready', ${`acct_e2e${id}`}) returning id`
+    const [recipe] = await sql`
+      insert into recipes (creator_id, title, slug, is_published, ingredients, steps)
+      values (${creator!.id}, 'Bought stew', 'bought-stew', true,
+        ${sql.json([{ group: null, amount: 3, unit: null, item: 'paid-for carrots', note: '' }])},
+        ${sql.json([{ text: 'Simmer for an hour.', timer_seconds: null }])}) returning id`
+    const [product] = await sql`
+      insert into products (creator_id, type, title, slug, price_cents, status)
+      values (${creator!.id}, 'cookbook', 'Winter Pot', 'winter-pot', 1900, 'published') returning id`
+    await sql`insert into product_recipes (product_id, recipe_id, position) values (${product!.id}, ${recipe!.id}, 0)`
+    const buyerEmail = `buyer-${id}@test.cookdrop.app`
+    const [buyer] = await sql`insert into "user" (email, email_verified) values (${buyerEmail}, false) returning id`
+    const sessionId = `cs_test_e2e${id}abcdefghij`
+    const [order] = await sql`
+      insert into orders (buyer_id, product_id, creator_id, stripe_checkout_session_id, amount_subtotal,
+        amount_tax, amount_total, currency, status, paid_at)
+      values (${buyer!.id}, ${product!.id}, ${creator!.id}, ${sessionId}, 1900, 303, 1900, 'eur', 'paid', now())
+      returning id`
+    await sql`insert into entitlements (buyer_id, product_id, source_order_id) values (${buyer!.id}, ${product!.id}, ${order!.id})`
+    return {
+      sessionId,
+      buyerEmail,
+      creatorEmail: `c-${id}@test.cookdrop.app`,
+      handle,
+      productId: product!.id as string,
+      recipeId: recipe!.id as string,
+    }
+  } finally {
+    await sql.end()
+  }
+}

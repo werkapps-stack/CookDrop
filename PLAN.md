@@ -55,7 +55,7 @@ docs/DEPLOY.md              Ploi setup and deploy script
 | M1 | Supabase/Vercel replaced by Postgres + Drizzle + Better Auth + Ploi staging. `user` table instead of `profiles` |
 | M2 | "RLS tests" become DAL access-matrix tests; images go to S3 via `lib/storage.ts` (sharp → WebP, EXIF stripped); MinIO (or a dev bucket) for local storage |
 | M3 | `payouts_ready` flag; second webhook route |
-| M4 | Webhook writes in `db.transaction`; idempotency per D11 |
+| M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23) |
 | M6 | Also: test a backup restore on staging |
 | M5, M7, M8 | As spec |
 
@@ -77,7 +77,60 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
 
-## Current milestone: M3 Stripe Connect onboarding
+## Current milestone: M4 Checkout, tax, transfers and access
+
+**Goal:** a viewer taps "Get the cookbook" on a link from a reel, pays with Stripe Checkout (VAT included), and is reading the cookbook a few seconds later. The creator's share reaches their Stripe account, and nothing is created twice when Stripe repeats an event.
+
+Built in two parts. **Part 1 (now):** one-off cookbooks, everything below. **Part 2 (next):** subscriptions: Checkout in subscription mode, `invoice.paid` → order and transfer per period, `invoice.payment_failed`, `customer.subscription.updated/deleted`, test-clock renewal. Until then a subscription's button says it opens soon.
+
+### Decisions for this milestone (logged as D23 in DECISIONS.md)
+
+- **Inline prices:** each Checkout Session carries `price_data` (amount, `tax_behavior: 'inclusive'`, `product_data` with the tax code and our ids). No Stripe Product/Price sync, nothing to archive when a price changes; `products.stripe_product_id`/`stripe_price_id` are dropped. Changes the spec's "Products and prices" row.
+- **Tax:** Stripe Tax, platform liable (`liability: self`), invoices issued by the platform (`issuer: self`). Tax code in one constant, `TAX_CODE` (standard-rate electronically supplied services until the tax advisor confirms).
+- **Money split:** one pure `calculateSplit()` (`lib/stripe/split.ts`), exactly the spec's math; the creator amount never goes below 0.
+- **Webhook** `/api/stripe/webhook` (snapshot events, own signing secret): `checkout.session.completed`, `…async_payment_succeeded`, `…async_payment_failed`. Every event is logged in `stripe_events` and skipped once processed (D11). The handler re-reads the session from Stripe (charge, fee, tax, invoice), so order and repeats don't matter. The order and access are written in one transaction keyed by the session id; the transfer follows with idempotency key `transfer_<order id>`. If the transfer fails the event returns 500 and Stripe retries; the buyer's access never waits for it.
+- **Buyers:** no account needed to pay. The webhook finds the user by the email entered in Checkout, or creates one (not yet email-verified). Signed-in buyers go to Checkout with their email filled in.
+- **Success page sign-in (spec: automatic):** one tap on "Open my cookbook" (a POST, so link previewers can't use it). Only for an account this purchase created, still unverified, within 60 minutes, once (`signin_used_at`). Better Auth deletes those sessions as soon as the email's owner logs in by magic link, so paying with someone else's email can't take over their account. Everyone else gets the emailed link.
+- **Welcome email** is a magic link ("You're in! Open your cookbook") plus the receipt link, sent through the same token code as login.
+- **Withdrawal waiver** (moved here from M6): a required checkbox above the buy button; its time goes into session metadata and `orders.withdrawal_waiver_at`.
+- **Access:** an `active` entitlement on any product that contains the recipe, or owning it. Buyers keep access when a cookbook is archived.
+- **Orders outlive accounts:** `buyer_id`, `product_id` and `creator_id` become null when those are deleted; orders keep Stripe ids and amounts only (no email), for the books.
+- **Creators can't buy their own cookbook;** checkout refuses unless the creator's payouts are `ready`.
+
+### Files
+
+- **DB:** migration `0004_m4_orders`: enums `order_status` (with `pending`, `failed`), `entitlement_status`; tables `orders`, `entitlements`, `stripe_events`; drop the two Stripe columns on `products`.
+- **Stripe:** `lib/stripe/split.ts`, `lib/stripe/checkout.ts` (create session, read a completed session, transfer).
+- **DAL:** `lib/dal/orders.ts` (buyable product, fulfil, fail, success-page lookup, one-time sign-in claim), `lib/dal/library.ts` (owned products, recipe access).
+- **Flow:** `lib/checkout.ts` (fulfil an event: Stripe → DB → transfer → email); `app/api/stripe/webhook/route.ts`; `app/actions/checkout.ts` (start checkout, sign in after checkout); a server-only Better Auth endpoint for that sign-in.
+- **Pages:** buy bar with waiver on the product page (owners see "Open in your library"); `/checkout/success`; `/library`, `/library/[productId]`; `/r/[recipeId]` (full recipe for buyers, M5 adds scaler and cook mode).
+- **Config/env:** `STRIPE_WEBHOOK_SECRET`; CSP `form-action` adds `checkout.stripe.com`.
+
+### Tests
+
+- **Unit:** `calculateSplit()` (spec example, rounding, 0 and 100 % discount, zero tax, fee above net).
+- **DB/route (Stripe mocked):** bad signature; a paid session makes one order, one entitlement and one transfer call, also when the event repeats or two events race; a pending (SEPA) session gives no access until `async_payment_succeeded`; a failed one is marked failed; a buyer is found by email or created unverified; sign-in claim works once, only within 60 minutes, only for new unverified accounts; recipe access matrix (buyer, other buyer, anonymous, owner).
+- **E2E (both profiles):** waiver required before buying; success page → "Open my cookbook" → library → full recipe; owner of a cookbook sees "Open in your library"; another user can't open the recipe.
+- **Manual with the Stripe sandbox:** the acceptance list below.
+
+### Acceptance (from spec; part 2 items marked)
+
+- [ ] A test purchase from Germany and one from France each charge the right VAT, and the transfer equals `creator_amount` to the cent
+- [ ] Replaying the same webhook event creates no duplicate order or transfer
+- [ ] A SEPA test payment unlocks access only after it succeeds
+- [ ] (part 2) A subscription renews with a test clock and creates a second order and transfer
+- [ ] A buyer who already owns a product sees "Open in your library"
+
+Part 1 built and tested automatically (2026-12-31): 209 unit/DB tests, 38 E2E. The exact Checkout call was accepted by the CookDrop sandbox. The items above need one manual run with Stripe test cards after the three setup steps below.
+
+### Needed from you before the manual run
+
+1. Stripe sandbox → Tax: head office address, and registrations for Germany and France (test mode is fine).
+2. Stripe sandbox → Event destinations: a new destination for **your account**, snapshot payload, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, URL `https://cookdrop.app/api/stripe/webhook`; its signing secret goes in the server `.env` as `STRIPE_WEBHOOK_SECRET`.
+3. Stripe sandbox → Payment methods: turn on SEPA Direct Debit (and any others you want buyers to see).
+
+## M3 Stripe Connect onboarding (built; manual acceptance pending)
+
 
 **Goal:** a creator connects payouts through Stripe-hosted onboarding (Accounts v2, recipient configuration), the studio always shows where they stand, and products can only go live once Stripe can send them transfers.
 
@@ -123,7 +176,7 @@ Built and tested automatically (152 unit/DB tests, 26 E2E × 3 runs). The three 
 **Use case:** a creator publishes a cookbook, posts a reel, and shares a link (bio, story sticker, DM) that takes viewers to the cookbook or the exact recipe, where they buy.
 
 1. [x] **Share tools (2026-12-31):** Copy/Share buttons for the storefront, each published product and each recipe in a live product; locked-recipe teaser pages at `/@handle/cookbook/r/recipe`; studio hint for published recipes not yet in a live cookbook.
-2. [ ] **M4 checkout:** "Get the cookbook" opens Stripe Checkout (email only, Stripe Tax, withdrawal waiver moved here from M6); webhook → order, transfer, access; success page signs the buyer in; owners see "Open in your library".
+2. [~] **M4 checkout** (part 1 built 2026-12-31, manual Stripe run pending): "Get the cookbook" opens Stripe Checkout (email only, Stripe Tax, withdrawal waiver moved here from M6); webhook → order, transfer, access; success page signs the buyer in; owners see "Open in your library".
 3. [ ] **Attribution:** `?ref=` on product and recipe links is stored on the order; the studio shows sales per link.
 4. [ ] **Manual:** checkout and magic link inside the Instagram in-app browser on a real iPhone.
 
