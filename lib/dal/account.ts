@@ -1,17 +1,19 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, isNotNull, like } from 'drizzle-orm'
-import { creators, products, recipes, uploads, user, verification } from '@/db/schema'
+import { and, eq, gt, inArray, isNotNull, like, or } from 'drizzle-orm'
+import { creators, entitlements, products, recipes, uploads, user, verification } from '@/db/schema'
 import { DELETE_LINK_TTL_SECONDS } from '@/lib/config'
 import { db } from '@/lib/db'
 import { closeRecipientAccount } from '@/lib/stripe/connect'
+import { cancelSubscription } from '@/lib/stripe/subscriptions'
 import { purgeDeletedCreatorsFiles } from './uploads'
 import type { Viewer } from './viewer'
 
 /**
  * Account deletion (DECISIONS D21). The signed-in user asks for it, confirms through a single-use
  * link sent to their email, then everything goes: user, sessions, creator profile, recipes,
- * products, photos, and the Stripe payout account.
+ * products, photos, and the Stripe payout account. Subscriptions that would keep charging are
+ * canceled: the user's own, and, for a creator, those of their subscribers (D24).
  */
 
 const PREFIX = 'delete-account:'
@@ -43,12 +45,34 @@ export async function deletionTokenUser(token: string): Promise<string | null> {
 }
 
 export type DeletedAccount = { email: string; creator: { id: string; handle: string } | null }
-export type DeleteAccountResult = { ok: true; account: DeletedAccount | null } | { ok: false; error: 'payoutsOpen' }
+export type DeleteAccountResult =
+  { ok: true; account: DeletedAccount | null } | { ok: false; error: 'payoutsOpen' | 'subscriptionsOpen' }
+
+/** Subscriptions still charging that end with this account: as buyer, or on the creator's vaults. */
+export async function subscriptionsEndingWith(userId: string, creatorId: string | null): Promise<string[]> {
+  const ownVaults = creatorId
+    ? inArray(
+        entitlements.productId,
+        db.select({ id: products.id }).from(products).where(eq(products.creatorId, creatorId)),
+      )
+    : undefined
+  const rows = await db
+    .selectDistinct({ id: entitlements.stripeSubscriptionId })
+    .from(entitlements)
+    .where(
+      and(
+        isNotNull(entitlements.stripeSubscriptionId),
+        inArray(entitlements.status, ['active', 'past_due']),
+        or(eq(entitlements.buyerId, userId), ownVaults),
+      ),
+    )
+  return rows.flatMap((row) => (row.id ? [row.id] : []))
+}
 
 /**
- * Deletes the user and everything they own. The Stripe payout account is closed first: if Stripe
- * refuses (e.g. a payout is still on its way), nothing is deleted. Returns `account: null` when the
- * user was already gone (a second tap).
+ * Deletes the user and everything they own. Subscriptions are canceled and the Stripe payout
+ * account closed first: if Stripe refuses (e.g. a payout is still on its way), nothing is deleted.
+ * Returns `account: null` when the user was already gone (a second tap).
  */
 export async function deleteAccount(userId: string): Promise<DeleteAccountResult> {
   const [owner] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId))
@@ -64,6 +88,12 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     .from(creators)
     .where(eq(creators.userId, userId))
 
+  try {
+    for (const id of await subscriptionsEndingWith(userId, creator?.id ?? null)) await cancelSubscription(id)
+  } catch (error) {
+    console.warn('[account] subscription cancel failed', (error as { code?: string }).code ?? 'unknown')
+    return { ok: false, error: 'subscriptionsOpen' }
+  }
   if (creator?.stripeAccountId) {
     try {
       await closeRecipientAccount(creator.stripeAccountId)

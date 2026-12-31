@@ -40,6 +40,7 @@
     "displayNameRequired": "Enter the name your followers know you by.",
     "alreadyCreator": "You already have a storefront.",
     "payoutsOpen": "We couldn't close your payout account. If money is still on its way to you, wait for the payout, then try again.",
+    "subscriptionsOpen": "We couldn't cancel your subscriptions. Try again in a few minutes.",
     "linkInvalid": "This link has expired or was already used. Request a new one below.",
     "titleRequired": "Add a title.",
     "slugInvalid": "Use lowercase letters, numbers and dashes.",
@@ -64,7 +65,8 @@
     "notForSale": "This cookbook isn't for sale right now.",
     "ownProduct": "This is your own cookbook.",
     "checkoutFailed": "Checkout couldn't open. Please try again in a moment.",
-    "signinExpired": "This sign-in has already been used or has expired. Use the link we emailed you."
+    "signinExpired": "This sign-in has already been used or has expired. Use the link we emailed you.",
+    "portalFailed": "We couldn't open your subscription settings. Try again in a minute."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -138,6 +140,12 @@
   "account": {
     "title": "Account",
     "signedInAs": "Signed in as {email}",
+    "subscriptionsTitle": "Subscriptions",
+    "paidUntil": "Paid until {date}",
+    "pastDue": "Your last payment didn't go through. Update your card to keep access.",
+    "ended": "Ended",
+    "manage": "Manage subscription",
+    "manageLabel": "Manage subscription: {title}",
     "deleteTitle": "Delete account",
     "deleteBuyer": "Deletes your account and your library. This can't be undone.",
     "deleteCreator": "Deletes your account, your storefront {url}, all your recipes, cookbooks and photos, and closes your payout account. This can't be undone.",
@@ -195,6 +203,14 @@
       "body": "Your bank didn't complete the payment for {title}, so nothing was charged. You can try again with another payment method.",
       "button": "Try again",
       "ignore": "If you've changed your mind, you can ignore this email."
+    },
+    "renewalFailed": {
+      "subject": "Your payment for {title} didn't go through",
+      "preview": "Update your card to keep {title}",
+      "heading": "Update your card to keep cooking",
+      "body": "We couldn't renew your {title} subscription. You still have access while we try again over the next few days. Update your card to keep it.",
+      "button": "Update my card",
+      "ignore": "If you already updated it, you can ignore this email."
     }
   },
   "units": {
@@ -347,7 +363,7 @@
     "by": "by {name}",
     "getCookbook": "Get the cookbook — {price}",
     "join": "Join for {price}",
-    "checkoutSoon": "Subscriptions open soon.",
+    "renews": "Renews automatically at {price}. Cancel anytime from your account.",
     "inside": "What's inside",
     "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
     "timeRange": "{min}–{max} per recipe",

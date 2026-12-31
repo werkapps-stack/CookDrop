@@ -1,15 +1,17 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { buttonVariants } from '@/components/ui/button'
-import { getBuyableProduct, hasEntitlement } from '@/lib/dal/orders'
+import { hasEntitlement } from '@/lib/dal/library'
+import { getBuyableProduct } from '@/lib/dal/orders'
 import { getViewer } from '@/lib/dal/viewer'
 import { BuyForm } from './buy-form'
 
 /**
  * Sticky bar at the bottom of a product page. Reads the viewer, so it renders inside Suspense
  * while the rest of the page stays cached. Owners see their library, the creator sees the studio.
+ * `terms` states how a subscription renews, right under the button.
  */
-export async function BuyBar({ productId, cta }: { productId: string; cta: string }) {
+export async function BuyBar({ productId, cta, terms }: { productId: string; cta: string; terms?: string }) {
   const [viewer, product, t] = await Promise.all([
     getViewer(),
     getBuyableProduct(productId),
@@ -34,10 +36,10 @@ export async function BuyBar({ productId, cta }: { productId: string; cta: strin
         </Link>
       </BarNote>
     )
-  } else if (!product || product.type !== 'cookbook' || product.payoutStatus !== 'ready') {
-    content = <DisabledBuy cta={cta} note={product?.type === 'subscription' ? t('checkoutSoon') : t('unavailable')} />
+  } else if (!product || product.payoutStatus !== 'ready') {
+    content = <DisabledBuy cta={cta} note={t('unavailable')} />
   } else {
-    content = <BuyForm productId={productId} cta={cta} />
+    content = <BuyForm productId={productId} cta={cta} terms={terms} />
   }
   return <BarFrame>{content}</BarFrame>
 }

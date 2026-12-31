@@ -187,7 +187,7 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 
 ## D23 Checkout, tax, transfers and access (M4 part 1, 2026-12-31)
 
-- **M4 is built in two parts.** Part 1: one-off cookbooks, end to end. Part 2: subscriptions (renewal invoices, test clock). Until then a subscription's buy button says it opens soon and the webhook ignores subscription sessions.
+- **M4 is built in two parts.** Part 1: one-off cookbooks, end to end. Part 2: subscriptions (D24).
 - **Inline prices instead of synced Stripe Products and Prices** (changes the spec's "Products and prices" row). Each Checkout Session carries `price_data` with the amount, `tax_behavior: 'inclusive'`, the tax code and our ids. There's no sync code and no Price to archive when a price changes; `products.stripe_product_id` and `stripe_price_id` are dropped. Checked against the CookDrop sandbox on 2026-12-31.
 - **Tax:** Stripe Tax with the platform liable (`liability: self`), and invoices issued by the platform (`issuer: self`). The tax code is one constant (`TAX_CODE`, standard-rate electronically supplied services) until the tax advisor confirms it. Adaptive Pricing is off, so the split and the transfer use the product's currency.
 - **Webhook:** `/api/stripe/webhook` takes snapshot events for `checkout.session.completed`, `…async_payment_succeeded` and `…async_payment_failed`, with its own signing secret (`STRIPE_WEBHOOK_SECRET`). It logs each event and re-reads the session from Stripe. The order and access go in one transaction keyed by the session id; then the transfer goes out with idempotency key `transfer_<order id>`. A failed transfer, or a fee that isn't there yet, returns 500 so Stripe retries. Access never waits for the transfer. Lost emails don't trigger retries.
@@ -195,11 +195,24 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Success-page sign-in is one tap, not automatic** (the spec says automatic). The tap sends a POST, so link previewers can't use it. It only works for an account the purchase created, while that account is still unverified, within 60 minutes, and once. A server-only Better Auth endpoint (never on an HTTP route) creates the session. When the email's owner first logs in by magic link, Better Auth deletes every session of that unverified account. So someone who pays with another person's email gets no lasting access to that account. Existing accounts use the emailed link.
 - **The welcome email is a magic link** that goes through the login token code, opens the cookbook and works for 24 hours. Stripe sends the receipt.
 - **The withdrawal waiver moved here from M6:** a required checkbox above the buy button, checked by the browser and the server. Its time is stored in `orders.withdrawal_waiver_at` (via session metadata).
-- **Access** means an active entitlement on any product that contains the recipe, or owning the recipe. Buyers keep access when a cookbook is archived. Unpublished recipes are hidden from buyers. `/r/<id>` shows the full recipe; M5 adds the scaler and cook mode.
+- **Access** means an open entitlement (D24) on any product that contains the recipe, or owning the recipe. Buyers keep access when a cookbook is archived. Unpublished recipes are hidden from buyers. `/r/<id>` shows the full recipe; M5 adds the scaler and cook mode.
 - **Orders outlive accounts.** Deleting a buyer, product or creator sets those links to null; the order keeps its Stripe ids and amounts, with no email, for the books.
 - **Creators can't buy their own cookbook.** Checkout also refuses when the creator's payouts aren't `ready`.
+
+## D24 Vault subscriptions (M4 part 2, 2026-12-31)
+
+- **Checkout in subscription mode** with the same inline price plus `recurring: { interval }`, `subscription_data.invoice_settings.issuer: self`, and our ids, the buyer id and the waiver time in subscription metadata (renewals have no session, so every invoice carries them). A subscriber keeps the price they joined at when the creator changes it later.
+- **One order per paid invoice**, keyed by `orders.stripe_invoice_id`, each with its own split and transfer (`transfer_<order id>`). The first invoice's order also stores its Checkout Session id, so the success page and the one-tap sign-in work as for cookbooks. `invoice.paid` and `checkout.session.completed` both run the same code (re-reading the invoice from Stripe), so either may arrive first. `orders.stripe_checkout_session_id` becomes nullable.
+- **Renewals find their buyer** through the subscription's earlier orders, not the invoice email, so changing the email in the portal doesn't create a new account. Only the first invoice sends the welcome email.
+- **Access is open** when the entitlement is `active`, or `past_due` while Stripe retries the card, and `current_period_end` hasn't passed (null for cookbooks). This is the spec's `has_recipe_access` rule. `customer.subscription.updated/deleted` and `invoice.payment_failed` re-read the subscription and copy its status and period end; `canceled`, `unpaid`, `paused` and `incomplete` close access. Revoked access (refund, lost dispute) stays revoked.
+- **Access is granted only by the call that turns an order paid**, so a late repeat can't reopen access that was taken away; paying again reopens it (an upsert, also fixing re-buying a cookbook after M6 revokes one).
+- **A failed renewal** makes access past due and emails the buyer once per invoice (first attempt) with a link to `/account`. A failed first payment (SEPA) marks the order failed and emails like a one-off failure.
+- **Customer Portal per subscription** from `/account`: each subscription has a "Manage" button that opens the portal for the customer paying it. Guests who buy twice can end up with two Stripe customers, so one portal per user would miss subscriptions.
+- **Deleting an account cancels subscriptions first**: the user's own, and for a creator every subscription to their vaults (their products are deleted with them). If Stripe refuses, nothing is deleted. No refund for the unused part of the period yet (open item).
+- **Test clock check:** the exact calls were run against the CookDrop sandbox on 2026-12-31. A subscription renewed on a test clock gives a second paid invoice that reads as a renewal with the next period end, its own charge and fee. The portal opens.
 
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
 - Legal page details (Impressum, VAT ID, address).
+- When a creator deletes their account, their subscribers are canceled at once: refund the unused part of the period, or not?

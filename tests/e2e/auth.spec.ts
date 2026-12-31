@@ -6,6 +6,7 @@ test('a buyer signs in by magic link and signs out', async ({ page }) => {
   await expect(page).toHaveURL('/library')
   await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible()
 
+  await page.getByRole('link', { name: 'Account' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page).toHaveURL('/')
   await page.goto('/library')

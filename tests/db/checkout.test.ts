@@ -2,9 +2,11 @@ import { eq } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { entitlements, orders, stripeEvents, user } from '@/db/schema'
+import { hasEntitlement } from '@/lib/dal/library'
 import { claimCheckoutSignIn, getCheckoutResult } from '@/lib/dal/orders'
 import { db } from '@/lib/db'
 import type { CheckoutFacts } from '@/lib/stripe/checkout'
+import type { SubscriptionFacts } from '@/lib/stripe/subscriptions'
 import { testEnv } from '../helpers/env'
 import { makeCreator, makeProduct, makeRecipe } from '../helpers/factories'
 
@@ -13,8 +15,17 @@ const stripeMock = vi.hoisted(() => ({
   readCheckout: vi.fn(),
   transferToCreator: vi.fn(),
   createCheckoutSession: vi.fn(),
+  idOf: (value: string | { id: string } | null | undefined) =>
+    typeof value === 'string' ? value : (value?.id ?? null),
 }))
 vi.mock('@/lib/stripe/checkout', () => stripeMock)
+const subsMock = vi.hoisted(() => ({
+  invoices: new Map<string, CheckoutFacts>(),
+  subscriptions: new Map<string, SubscriptionFacts>(),
+  readInvoice: vi.fn(),
+  readSubscription: vi.fn(),
+}))
+vi.mock('@/lib/stripe/subscriptions', () => subsMock)
 const { POST } = await import('@/app/api/stripe/webhook/route')
 
 const signer = new Stripe('sk_test_unused')
@@ -25,15 +36,30 @@ beforeEach(() => {
   stripeMock.readCheckout.mockImplementation(async (id: string) => stripeMock.facts.get(id))
   stripeMock.transferToCreator.mockReset()
   stripeMock.transferToCreator.mockImplementation(async () => `tr_${uid().slice(0, 12)}`)
+  subsMock.readInvoice.mockReset()
+  subsMock.readInvoice.mockImplementation(async (id: string, sessionId: string | null) => {
+    const facts = subsMock.invoices.get(id)
+    return facts ? { ...facts, sessionId } : null
+  })
+  subsMock.readSubscription.mockReset()
+  subsMock.readSubscription.mockImplementation(async (id: string) => subsMock.subscriptions.get(id))
 })
 
+type SessionFacts = CheckoutFacts & { sessionId: string }
+
 /** A cookbook on sale by a creator whose payouts are ready, and a Checkout Session for it. */
-async function sale(overrides: Partial<CheckoutFacts> = {}) {
+async function sale(
+  overrides: Partial<Omit<CheckoutFacts, 'sessionId'>> = {},
+  type: 'cookbook' | 'subscription' = 'cookbook',
+) {
   const creator = await makeCreator({ stripeAccountId: `acct_${uid().slice(0, 16)}` })
   const recipe = await makeRecipe(creator.id)
-  const product = await makeProduct(creator.id, [{ recipeId: recipe.id }])
-  const facts: CheckoutFacts = {
-    sessionId: `cs_test_${uid()}`,
+  const product = await makeProduct(
+    creator.id,
+    [{ recipeId: recipe.id }],
+    type === 'subscription' ? { type, interval: 'month', priceCents: 500 } : {},
+  )
+  const facts: SessionFacts = {
     state: 'paid',
     productId: product.id,
     waiverAt: new Date(),
@@ -50,23 +76,31 @@ async function sale(overrides: Partial<CheckoutFacts> = {}) {
     chargeId: `ch_${uid().slice(0, 14)}`,
     stripeFee: 50,
     invoiceId: `in_${uid().slice(0, 14)}`,
+    subscriptionId: null,
+    periodEnd: null,
+    isRenewal: false,
     ...overrides,
+    sessionId: `cs_test_${uid()}`,
   }
   stripeMock.facts.set(facts.sessionId, facts)
   return { creator, recipe, product, facts }
 }
 
-function event(type: string, sessionId: string, { id = `evt_${uid()}`, mode = 'payment' } = {}) {
+/** A signed-payload body for one event; `object` is the snapshot Stripe would send. */
+function eventFor(type: string, object: Record<string, unknown>) {
   return JSON.stringify({
-    id,
+    id: `evt_${uid()}`,
     object: 'event',
     type,
     api_version: '2026-11-18.endive',
     created: Math.floor(Date.now() / 1000),
     livemode: false,
-    data: { object: { id: sessionId, object: 'checkout.session', mode } },
+    data: { object },
   })
 }
+
+const event = (type: string, sessionId: string) =>
+  eventFor(type, { id: sessionId, object: 'checkout.session', mode: 'payment' })
 
 function post(
   body: string,
@@ -198,19 +232,207 @@ describe('checkout webhook', () => {
     expect((await db.select().from(stripeEvents).where(eq(stripeEvents.id, eventId)))[0]!.processedAt).not.toBeNull()
   })
 
+  it('reopens access when someone buys again after it was taken away', async () => {
+    const { facts, product } = await sale()
+    await post(event('checkout.session.completed', facts.sessionId))
+    const buyerId = (await orderFor(facts.sessionId))!.buyerId!
+    await db.update(entitlements).set({ status: 'revoked' }).where(eq(entitlements.buyerId, buyerId))
+    // A late repeat of the old purchase doesn't reopen it…
+    await post(event('checkout.session.async_payment_succeeded', facts.sessionId))
+    expect(await hasEntitlement(buyerId, product.id)).toBe(false)
+
+    // …a new payment does.
+    const again: SessionFacts = { ...facts, sessionId: `cs_test_${uid()}`, invoiceId: `in_${uid().slice(0, 14)}` }
+    stripeMock.facts.set(again.sessionId, again)
+    await post(event('checkout.session.completed', again.sessionId))
+    expect(await hasEntitlement(buyerId, product.id)).toBe(true)
+  })
+
   it('retries while Stripe has no fee for the charge yet', async () => {
     const { facts } = await sale({ stripeFee: null })
     expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(500)
     expect(stripeMock.transferToCreator).not.toHaveBeenCalled()
   })
+})
 
-  it('leaves subscription sessions alone until M4 part 2', async () => {
-    const { facts } = await sale()
-    expect((await post(event('checkout.session.completed', facts.sessionId, { mode: 'subscription' }))).status).toBe(
-      200,
+describe('subscriptions', () => {
+  const DAY = 24 * 60 * 60 * 1000
+
+  /** A vault subscription: its Checkout Session and first invoice (paid unless overridden). */
+  async function subscribe(overrides: Partial<Omit<CheckoutFacts, 'sessionId'>> = {}) {
+    const subscriptionId = `sub_${uid().slice(0, 14)}`
+    const s = await sale(
+      {
+        amountSubtotal: 500,
+        amountTax: 80,
+        amountTotal: 500,
+        stripeFee: 33,
+        subscriptionId,
+        periodEnd: new Date(Date.now() + 30 * DAY),
+        ...overrides,
+      },
+      'subscription',
     )
-    expect(stripeMock.readCheckout).not.toHaveBeenCalled()
-    expect(await orderFor(facts.sessionId)).toBeUndefined()
+    const invoiceId = s.facts.invoiceId!
+    subsMock.invoices.set(invoiceId, s.facts)
+    subsMock.subscriptions.set(subscriptionId, { id: subscriptionId, status: 'active', periodEnd: s.facts.periodEnd })
+    return { ...s, subscriptionId, invoiceId }
+  }
+
+  const sessionDone = (sessionId: string, invoiceId: string) =>
+    eventFor('checkout.session.completed', {
+      id: sessionId,
+      object: 'checkout.session',
+      mode: 'subscription',
+      invoice: invoiceId,
+    })
+  const invoiceEvent = (
+    type: 'invoice.paid' | 'invoice.payment_failed',
+    invoiceId: string,
+    subscriptionId: string,
+    { billing_reason = 'subscription_create', attempt_count = 1 } = {},
+  ) =>
+    eventFor(type, {
+      id: invoiceId,
+      object: 'invoice',
+      billing_reason,
+      attempt_count,
+      parent: { type: 'subscription_details', subscription_details: { subscription: subscriptionId, metadata: {} } },
+    })
+  const subEvent = (type: string, subscriptionId: string) =>
+    eventFor(type, { id: subscriptionId, object: 'subscription' })
+
+  const ordersOf = (subscriptionId: string) =>
+    db.select().from(orders).where(eq(orders.stripeSubscriptionId, subscriptionId)).orderBy(orders.createdAt)
+  const accessOf = async (subscriptionId: string) =>
+    (await db.select().from(entitlements).where(eq(entitlements.stripeSubscriptionId, subscriptionId)))[0]
+
+  it('turns the first invoice into one order, one transfer and access until the period ends', async () => {
+    const { facts, subscriptionId, invoiceId, product } = await subscribe()
+    expect((await post(sessionDone(facts.sessionId, invoiceId))).status).toBe(200)
+    expect((await post(invoiceEvent('invoice.paid', invoiceId, subscriptionId))).status).toBe(200)
+
+    const rows = await ordersOf(subscriptionId)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      status: 'paid',
+      stripeInvoiceId: invoiceId,
+      stripeCheckoutSessionId: facts.sessionId,
+      productId: product.id,
+      creatorAmount: 500 - 80 - 42 - 33, // net 420, 10 % fee 42, Stripe fee 33
+    })
+    expect(stripeMock.transferToCreator).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ orderId: rows[0]!.id, amount: 345 }),
+    )
+    const access = await accessOf(subscriptionId)
+    expect(access).toMatchObject({ status: 'active', productId: product.id, currentPeriodEnd: facts.periodEnd })
+    expect(await hasEntitlement(access!.buyerId, product.id)).toBe(true)
+    // The success page finds it by its session, and the new buyer may sign in once.
+    expect(await getCheckoutResult(facts.sessionId)).toMatchObject({ status: 'paid', canSignIn: true })
+  })
+
+  it('links the session when invoice.paid arrived first', async () => {
+    const { facts, subscriptionId, invoiceId } = await subscribe()
+    await post(invoiceEvent('invoice.paid', invoiceId, subscriptionId))
+    expect((await ordersOf(subscriptionId))[0]!.stripeCheckoutSessionId).toBeNull()
+
+    await post(sessionDone(facts.sessionId, invoiceId))
+    const rows = await ordersOf(subscriptionId)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.stripeCheckoutSessionId).toBe(facts.sessionId)
+    expect(stripeMock.transferToCreator).toHaveBeenCalledOnce()
+  })
+
+  it('makes each renewal its own order and transfer, for the same buyer, and extends access', async () => {
+    const { facts, subscriptionId, invoiceId } = await subscribe()
+    await post(sessionDone(facts.sessionId, invoiceId))
+    const [first] = await ordersOf(subscriptionId)
+
+    const renewal: CheckoutFacts = {
+      ...facts,
+      sessionId: null,
+      invoiceId: `in_${uid().slice(0, 14)}`,
+      // The card holder changed their email in the portal: still the same buyer.
+      email: `changed-${uid().slice(0, 8)}@test.cookdrop.app`,
+      chargeId: `ch_${uid().slice(0, 14)}`,
+      periodEnd: new Date(Date.now() + 60 * DAY),
+      isRenewal: true,
+    }
+    subsMock.invoices.set(renewal.invoiceId!, renewal)
+    const body = invoiceEvent('invoice.paid', renewal.invoiceId!, subscriptionId, {
+      billing_reason: 'subscription_cycle',
+    })
+    await post(body)
+    await post(body)
+
+    const rows = await ordersOf(subscriptionId)
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toMatchObject({ buyerId: first!.buyerId, status: 'paid', stripeCheckoutSessionId: null })
+    expect(rows[1]!.signinUsedAt).not.toBeNull()
+    expect(stripeMock.transferToCreator).toHaveBeenCalledTimes(2)
+    expect(stripeMock.transferToCreator).toHaveBeenLastCalledWith(
+      expect.objectContaining({ orderId: rows[1]!.id, chargeId: renewal.chargeId }),
+    )
+    expect((await accessOf(subscriptionId))!.currentPeriodEnd).toEqual(renewal.periodEnd)
+    expect(await db.select().from(user).where(eq(user.email, renewal.email!))).toHaveLength(0)
+  })
+
+  it('keeps access while a renewal is retried, and ends it when Stripe cancels', async () => {
+    const { facts, subscriptionId, invoiceId, product } = await subscribe()
+    await post(sessionDone(facts.sessionId, invoiceId))
+    const buyerId = (await accessOf(subscriptionId))!.buyerId
+
+    subsMock.subscriptions.set(subscriptionId, { id: subscriptionId, status: 'past_due', periodEnd: facts.periodEnd })
+    const failed = invoiceEvent('invoice.payment_failed', `in_${uid().slice(0, 14)}`, subscriptionId, {
+      billing_reason: 'subscription_cycle',
+    })
+    expect((await post(failed)).status).toBe(200)
+    expect((await accessOf(subscriptionId))!.status).toBe('past_due')
+    expect(await hasEntitlement(buyerId, product.id)).toBe(true)
+
+    subsMock.subscriptions.set(subscriptionId, { id: subscriptionId, status: 'canceled', periodEnd: facts.periodEnd })
+    expect((await post(subEvent('customer.subscription.deleted', subscriptionId))).status).toBe(200)
+    expect((await accessOf(subscriptionId))!.status).toBe('canceled')
+    expect(await hasEntitlement(buyerId, product.id)).toBe(false)
+  })
+
+  it('ends access when the paid period is over, even before Stripe says so', async () => {
+    const { facts, subscriptionId, invoiceId, product } = await subscribe()
+    await post(sessionDone(facts.sessionId, invoiceId))
+    const access = await accessOf(subscriptionId)
+    await db
+      .update(entitlements)
+      .set({ currentPeriodEnd: new Date(Date.now() - 1000) })
+      .where(eq(entitlements.id, access!.id))
+    expect(await hasEntitlement(access!.buyerId, product.id)).toBe(false)
+  })
+
+  it('never reopens revoked access on a status sync', async () => {
+    const { facts, subscriptionId, invoiceId } = await subscribe()
+    await post(sessionDone(facts.sessionId, invoiceId))
+    await db
+      .update(entitlements)
+      .set({ status: 'revoked' })
+      .where(eq(entitlements.stripeSubscriptionId, subscriptionId))
+    await post(subEvent('customer.subscription.updated', subscriptionId))
+    expect((await accessOf(subscriptionId))!.status).toBe('revoked')
+  })
+
+  it('waits for a first bank payment, and marks it failed if it bounces', async () => {
+    const { facts, subscriptionId, invoiceId } = await subscribe({ state: 'pending', chargeId: null, stripeFee: null })
+    await post(sessionDone(facts.sessionId, invoiceId))
+    expect((await ordersOf(subscriptionId))[0]!.status).toBe('pending')
+    expect(await accessOf(subscriptionId)).toBeUndefined()
+
+    expect((await post(invoiceEvent('invoice.payment_failed', invoiceId, subscriptionId))).status).toBe(200)
+    expect((await ordersOf(subscriptionId))[0]!.status).toBe('failed')
+    expect(await accessOf(subscriptionId)).toBeUndefined()
+  })
+
+  it('ignores invoices of one-off purchases', async () => {
+    const body = eventFor('invoice.paid', { id: 'in_oneoff', object: 'invoice', parent: null })
+    expect((await post(body)).status).toBe(200)
+    expect(subsMock.readInvoice).not.toHaveBeenCalled()
   })
 })
 

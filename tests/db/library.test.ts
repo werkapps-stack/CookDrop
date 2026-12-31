@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { entitlements, products, user } from '@/db/schema'
-import { getLibraryProduct, getRecipeForUser, listLibrary } from '@/lib/dal/library'
-import { hasEntitlement } from '@/lib/dal/orders'
+import { getLibraryProduct, getRecipeForUser, hasEntitlement, listLibrary } from '@/lib/dal/library'
 import { db } from '@/lib/db'
 import { makeCreator, makeProduct, makeRecipe } from '../helpers/factories'
 

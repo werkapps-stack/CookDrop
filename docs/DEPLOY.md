@@ -157,16 +157,19 @@ stripe listen --thin-events 'v2.core.account.updated,v2.core.account.closed,v2.c
 
 Without the webhook, the payouts page still updates when the creator returns from Stripe or taps "Check again".
 
-### Checkout (from M4 on)
+### Checkout and subscriptions (from M4 on)
 
 5. **(Stripe Dashboard)** Tax → Settings: add the head office address, then registrations for the countries you sell to (test mode: Germany and France are enough for the M4 checks).
-6. **(Stripe Dashboard)** Developers → Event destinations → a second destination for **your account** (snapshot payload), endpoint `https://cookdrop.app/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+6. **(Stripe Dashboard)** Developers → Event destinations → a second destination for **your account** (snapshot payload), endpoint `https://cookdrop.app/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. (Adding events to an existing destination keeps its secret.)
 7. **(Stripe Dashboard)** Settings → Payment methods: turn on SEPA Direct Debit and any others buyers should see (Apple Pay, Google Pay, PayPal, Klarna). Checkout shows what's on.
 8. **(Stripe Dashboard)** Settings → Customer emails: turn on emails for successful payments, so buyers get their receipt from Stripe (live mode only; test mode sends none).
-9. **Locally**, forward checkout events and put the printed `whsec_…` into `.env.local` as `STRIPE_WEBHOOK_SECRET`:
+9. **(Stripe Dashboard)** Settings → Billing → Customer portal: allow updating payment methods, canceling **at the end of the billing period**, and viewing invoice history; save once (the portal needs a saved configuration). Turn off plan switching and quantity changes.
+10. **(Stripe Dashboard)** Settings → Billing → Subscriptions and emails → Manage failed payments: keep Smart Retries, and set "If all retries fail" to **cancel the subscription**. Buyers keep access while Stripe retries, then lose it when it cancels.
+11. **Locally**, forward the same events with the sandbox key and put the printed `whsec_…` into `.env.local` as `STRIPE_WEBHOOK_SECRET`:
 
 ```sh
-stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed \
+stripe listen --api-key "$STRIPE_SECRET_KEY" \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,invoice.paid,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted \
   --forward-to localhost:3000/api/stripe/webhook
 ```
 

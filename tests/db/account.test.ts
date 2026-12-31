@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { creators, recipes, session, uploads, user, verification } from '@/db/schema'
+import { creators, entitlements, recipes, session, uploads, user, verification } from '@/db/schema'
 import { createDeletionToken, deleteAccount, deletionTokenUser } from '@/lib/dal/account'
 import { recordUpload } from '@/lib/dal/uploads'
 import { db } from '@/lib/db'
@@ -9,11 +9,23 @@ import { makeCreator, makeProduct, makeRecipe } from '../helpers/factories'
 
 const closeRecipientAccount = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/stripe/connect', () => ({ closeRecipientAccount }))
+const cancelSubscription = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/stripe/subscriptions', () => ({ cancelSubscription }))
 
 beforeEach(() => {
   closeRecipientAccount.mockReset()
   closeRecipientAccount.mockResolvedValue(undefined)
+  cancelSubscription.mockReset()
+  cancelSubscription.mockResolvedValue(undefined)
 })
+
+/** `buyerId` subscribes to a vault of `creatorId`. Returns the subscription id. */
+async function subscribe(buyerId: string, creatorId: string, status: 'active' | 'canceled' = 'active') {
+  const product = await makeProduct(creatorId, [], { type: 'subscription', interval: 'month' })
+  const id = `sub_${crypto.randomUUID().slice(0, 14)}`
+  await db.insert(entitlements).values({ buyerId, productId: product.id, stripeSubscriptionId: id, status })
+  return id
+}
 
 async function storeFile(creatorId: string, kind: string, { tracked = true } = {}) {
   const path = `${creatorId}/${kind}/${crypto.randomUUID()}.webp`
@@ -92,6 +104,27 @@ describe('deleting an account', () => {
     expect(await deleteAccount(me.viewer.id)).toEqual({ ok: false, error: 'payoutsOpen' })
     expect(await db.select().from(creators).where(eq(creators.id, me.id))).toHaveLength(1)
     expect(await stored(avatar)).toBe(true)
+  })
+
+  it("cancels the user's subscriptions and, for a creator, their subscribers'", async () => {
+    const me = await makeCreator()
+    const other = await makeCreator()
+    const mine = await subscribe(me.viewer.id, other.id)
+    const theirs = await subscribe(other.viewer.id, me.id)
+    await subscribe(me.viewer.id, other.id, 'canceled')
+    const unrelated = await subscribe(other.viewer.id, other.id)
+
+    expect((await deleteAccount(me.viewer.id)).ok).toBe(true)
+    expect(cancelSubscription.mock.calls.map(([id]) => id).sort()).toEqual([mine, theirs].sort())
+    expect(cancelSubscription).not.toHaveBeenCalledWith(unrelated)
+  })
+
+  it('stops, deleting nothing, when a subscription cannot be canceled', async () => {
+    cancelSubscription.mockRejectedValue(new Error('Stripe is down'))
+    const me = await makeCreator()
+    await subscribe(me.viewer.id, (await makeCreator()).id)
+    expect(await deleteAccount(me.viewer.id)).toEqual({ ok: false, error: 'subscriptionsOpen' })
+    expect(await db.select().from(user).where(eq(user.id, me.viewer.id))).toHaveLength(1)
   })
 
   it('a second tap finds nothing to delete', async () => {

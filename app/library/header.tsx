@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { SiteHeader } from '@/components/page-shell'
-import { SignOutButton } from '@/components/sign-out-button'
 import { buttonVariants } from '@/components/ui/button'
 
-/** Header of every buyer page: library, one cookbook, a recipe. */
+/** Header of every buyer page: library, one cookbook, a recipe. Log out lives on the account page, so it fits a phone. */
 export async function LibraryHeader() {
   const t = await getTranslations()
   return (
@@ -15,7 +14,6 @@ export async function LibraryHeader() {
       <Link href="/account" className={buttonVariants({ variant: 'ghost' })}>
         {t('common.account')}
       </Link>
-      <SignOutButton />
     </SiteHeader>
   )
 }

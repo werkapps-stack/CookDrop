@@ -131,7 +131,11 @@ async function Product({ params }: Pick<Props, 'params'>) {
       </main>
 
       <Suspense fallback={<BuyBarSkeleton cta={cta} />}>
-        <BuyBar productId={product.id} cta={cta} />
+        <BuyBar
+          productId={product.id}
+          cta={cta}
+          terms={product.interval ? t('renews', { price: priceLabel }) : undefined}
+        />
       </Suspense>
     </Brand>
   )

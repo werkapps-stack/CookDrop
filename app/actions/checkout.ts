@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import type { ActionResult } from '@/lib/action-result'
 import { auth } from '@/lib/auth'
-import { claimCheckoutSignIn, getBuyableProduct, getStripeCustomerId, hasEntitlement } from '@/lib/dal/orders'
+import { hasEntitlement } from '@/lib/dal/library'
+import { claimCheckoutSignIn, getBuyableProduct, getStripeCustomerId } from '@/lib/dal/orders'
 import { clientIp, rateLimit } from '@/lib/dal/rate-limit'
 import { getViewer } from '@/lib/dal/viewer'
 import { CHECKOUT_SESSION_ID } from '@/lib/schemas/checkout'
@@ -16,7 +17,7 @@ const HOUR = 60 * 60
 
 const startSchema = z.object({ productId: z.uuid(), waiver: z.literal('on') })
 
-/** "Get the cookbook": checks the product and the buyer, then sends them to Stripe Checkout. */
+/** "Get the cookbook" / "Join": checks the product and the buyer, then sends them to Stripe Checkout. */
 export async function startCheckout(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = startSchema.safeParse({ productId: formData.get('productId'), waiver: formData.get('waiver') })
   if (!parsed.success) {
@@ -25,8 +26,8 @@ export async function startCheckout(_prev: ActionResult | null, formData: FormDa
   if (!(await rateLimit(`checkout:ip:${await clientIp()}`, 20, HOUR))) return { ok: false, error: 'rateLimited' }
 
   const product = await getBuyableProduct(parsed.data.productId)
-  // Subscriptions sell from M4 part 2; payouts must be ready so the creator can be paid (D23).
-  if (!product || product.type !== 'cookbook' || product.payoutStatus !== 'ready') {
+  // Payouts must be ready so the creator can be paid (D23).
+  if (!product || product.payoutStatus !== 'ready') {
     return { ok: false, error: 'notForSale' }
   }
   const viewer = await getViewer()

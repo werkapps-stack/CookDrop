@@ -1,34 +1,97 @@
 import 'server-only'
 import * as Sentry from '@sentry/nextjs'
+import type Stripe from 'stripe'
 import { getTranslations } from 'next-intl/server'
 import { auth } from '@/lib/auth'
-import { failCheckout, getTransferInput, recordCheckout, saveSplit } from '@/lib/dal/orders'
+import {
+  failCheckout,
+  getSubscriptionBuyer,
+  getTransferInput,
+  recordCheckout,
+  saveSplit,
+  syncSubscriptionAccess,
+  type OrderKey,
+} from '@/lib/dal/orders'
 import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
+import { env } from '@/lib/env'
 import { productUrl } from '@/lib/links'
-import { readCheckout, transferToCreator, type CheckoutFacts } from '@/lib/stripe/checkout'
+import { idOf, readCheckout, transferToCreator, type CheckoutFacts } from '@/lib/stripe/checkout'
 import { calculateSplit } from '@/lib/stripe/split'
+import { readInvoice, readSubscription } from '@/lib/stripe/subscriptions'
 
 /**
- * Turns a Checkout Session into an order, access and the creator's transfer (DECISIONS D23).
- * Reads the session fresh from Stripe, so it's safe to run for every event, repeated or out of order.
- * Throws when Stripe should retry (the transfer or the fee isn't there yet).
+ * Turns payments into orders, access and the creator's transfer (DECISIONS D23, D24). Everything is
+ * read fresh from Stripe, so it's safe to run for every event, repeated or out of order. Throws
+ * when Stripe should retry (the transfer or the fee isn't there yet).
  */
+
+/** A one-off Checkout Session. */
 export async function fulfilCheckout(sessionId: string): Promise<void> {
-  const facts = await readCheckout(sessionId)
+  await fulfil(await readCheckout(sessionId))
+}
+
+/**
+ * A subscription invoice: the first one (also reached from its Checkout Session) or a renewal.
+ * Each paid invoice is its own order with its own transfer.
+ */
+export async function fulfilInvoice(invoiceId: string, sessionId: string | null = null): Promise<void> {
+  const facts = await readInvoice(invoiceId, sessionId)
+  if (facts) await fulfil(facts)
+}
+
+async function fulfil(facts: CheckoutFacts) {
   if (facts.state === 'open') return
   const order = await recordCheckout(facts)
   if (order.needsTransfer) await sendCreatorShare(order.orderId, facts)
-  if (order.becamePaid && order.product) {
+  if (order.becamePaid && order.product && !facts.isRenewal) {
     // Access already exists; a lost email must not make Stripe resend the event.
     await sendWelcome(order.buyer.email, order.product).catch((error) => Sentry.captureException(error))
   }
 }
 
 /** A delayed payment (SEPA) bounced: the order is marked failed and the buyer can try again. */
-export async function failDelayedCheckout(sessionId: string): Promise<void> {
-  const failed = await failCheckout(sessionId)
+export async function failDelayedCheckout(key: OrderKey): Promise<void> {
+  const failed = await failCheckout(key)
   if (failed) await sendPaymentFailed(failed).catch((error) => Sentry.captureException(error))
+}
+
+/**
+ * A subscription payment failed (`invoice.payment_failed`, snapshot). The first payment fails like
+ * a one-off one. A renewal makes access past due while Stripe retries; the buyer is emailed once
+ * per invoice, on the first failed attempt.
+ */
+export async function failInvoice(invoice: Stripe.Invoice): Promise<void> {
+  const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription)
+  if (!subscriptionId) return
+  if (invoice.billing_reason === 'subscription_create') return failDelayedCheckout({ invoiceId: invoice.id })
+  await syncSubscription(subscriptionId)
+  if (invoice.attempt_count !== 1) return
+  const buyer = await getSubscriptionBuyer(subscriptionId)
+  if (buyer) await sendRenewalFailed(buyer).catch((error) => Sentry.captureException(error))
+}
+
+/** `customer.subscription.updated/deleted`: re-read the subscription and mirror it on access. */
+export async function syncSubscription(subscriptionId: string): Promise<void> {
+  await syncSubscriptionAccess(await readSubscription(subscriptionId))
+}
+
+async function sendRenewalFailed(buyer: { email: string; title: string }) {
+  const t = await getTranslations({ locale: 'en', namespace: 'email.renewalFailed' })
+  await sendEmail({
+    to: buyer.email,
+    subject: t('subject', { title: buyer.title }),
+    ...actionEmail({
+      url: new URL('/account', env.NEXT_PUBLIC_APP_URL).toString(),
+      t: {
+        preview: t('preview', { title: buyer.title }),
+        heading: t('heading'),
+        body: t('body', { title: buyer.title }),
+        button: t('button'),
+        ignore: t('ignore'),
+      },
+    }),
+  })
 }
 
 async function sendPaymentFailed(failed: { email: string; title: string; handle: string; slug: string }) {

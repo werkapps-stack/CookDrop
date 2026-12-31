@@ -55,7 +55,7 @@ docs/DEPLOY.md              Ploi setup and deploy script
 | M1 | Supabase/Vercel replaced by Postgres + Drizzle + Better Auth + Ploi staging. `user` table instead of `profiles` |
 | M2 | "RLS tests" become DAL access-matrix tests; images go to S3 via `lib/storage.ts` (sharp → WebP, EXIF stripped); MinIO (or a dev bucket) for local storage |
 | M3 | `payouts_ready` flag; second webhook route |
-| M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23) |
+| M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23); one order per subscription invoice, Customer Portal per subscription moved here from M6 (D24) |
 | M6 | Also: test a backup restore on staging |
 | M5, M7, M8 | As spec |
 
@@ -81,7 +81,7 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 
 **Goal:** a viewer taps "Get the cookbook" on a link from a reel, pays with Stripe Checkout (VAT included), and is reading the cookbook a few seconds later. The creator's share reaches their Stripe account, and nothing is created twice when Stripe repeats an event.
 
-Built in two parts. **Part 1 (now):** one-off cookbooks, everything below. **Part 2 (next):** subscriptions: Checkout in subscription mode, `invoice.paid` → order and transfer per period, `invoice.payment_failed`, `customer.subscription.updated/deleted`, test-clock renewal. Until then a subscription's button says it opens soon.
+Built in two parts. **Part 1:** one-off cookbooks, everything below (D23). **Part 2:** vault subscriptions (D24), see "Part 2" below.
 
 ### Decisions for this milestone (logged as D23 in DECISIONS.md)
 
@@ -118,16 +118,29 @@ Built in two parts. **Part 1 (now):** one-off cookbooks, everything below. **Par
 - [ ] A test purchase from Germany and one from France each charge the right VAT, and the transfer equals `creator_amount` to the cent
 - [ ] Replaying the same webhook event creates no duplicate order or transfer
 - [ ] A SEPA test payment unlocks access only after it succeeds
-- [ ] (part 2) A subscription renews with a test clock and creates a second order and transfer
+- [ ] A subscription renews with a test clock and creates a second order and transfer
 - [ ] A buyer who already owns a product sees "Open in your library"
 
 Part 1 built and tested automatically (2026-12-31): 209 unit/DB tests, 38 E2E. The exact Checkout call was accepted by the CookDrop sandbox. The items above need one manual run with Stripe test cards after the three setup steps below.
 
+### Part 2: vault subscriptions (built 2026-12-31, D24)
+
+- **Checkout:** the same buy bar for subscriptions, with "Renews automatically at €5 / month. Cancel anytime from your account." under the button.
+- **Webhook:** `invoice.paid` → one order and transfer per period; `checkout.session.completed` links the first invoice to its session (success page and sign-in as for cookbooks); `invoice.payment_failed` → past due plus one email per invoice (a failed first payment fails the order); `customer.subscription.updated/deleted` → status and period end copied from Stripe.
+- **Access:** the spec's rule: active or past due, and inside the paid period.
+- **Account:** a Subscriptions section with "Manage subscription" → Stripe Customer Portal (update card, cancel at period end, invoices). Deleting an account cancels its subscriptions, and a creator's subscribers'.
+- **Files:** migration `0005_m4_subscriptions`; `lib/stripe/subscriptions.ts` (read invoice/subscription, cancel, portal); `lib/checkout.ts` (`fulfilInvoice`, `failInvoice`, `syncSubscription`); `lib/dal/orders.ts` (order key per invoice, status sync); `lib/dal/library.ts` (the one access rule, subscriptions list); `app/account/manage-subscription.tsx`.
+- **Tests:** 8 DB tests on subscriptions (first invoice, invoice before session, renewal for the same buyer after an email change, retries then cancel, period over, revoked stays revoked, failed first bank payment, one-off invoices ignored), re-buying after revoke, 2 on deletion; E2E: subscriber → vault → account → Manage, and renewal terms on the product page. Stripe calls checked against the sandbox with a test clock.
+- **Also fixed:** the success page read the clock while prerendering (the sign-in window is now computed by Postgres); the library header overflowed at 390 px (Log out now only on the account page).
+
+Built and tested automatically: 219 unit/DB tests; E2E 21/21 on Desktop Chrome and 21/21 at the iPhone 14 viewport in Chromium. WebKit (the iPhone profile) failed on this machine during the run, also on the unchanged code, because the display was asleep: rerun `npx playwright test --project=iphone` with the screen on.
+
 ### Needed from you before the manual run
 
-1. Stripe sandbox → Tax: head office address, and registrations for Germany and France (test mode is fine).
-2. Stripe sandbox → Event destinations: a new destination for **your account**, snapshot payload, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, URL `https://cookdrop.app/api/stripe/webhook`; its signing secret goes in the server `.env` as `STRIPE_WEBHOOK_SECRET`.
+1. Stripe sandbox → Tax: head office address, and registrations for Germany and France (test mode is fine). On 2026-12-31 the sandbox the `.env.local` key belongs to (CookDrop) still showed no head office and no registrations: VAT came out as 0.
+2. Stripe sandbox → Event destinations: a destination for **your account**, snapshot payload, URL `https://cookdrop.app/api/stripe/webhook`, with these 7 events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Its signing secret goes in the server `.env` as `STRIPE_WEBHOOK_SECRET`.
 3. Stripe sandbox → Payment methods: turn on SEPA Direct Debit (and any others you want buyers to see).
+4. Stripe sandbox → Billing → Customer portal: save a configuration (update card, cancel at period end, invoices). Billing → failed payments: after all retries, cancel the subscription (docs/DEPLOY.md steps 9–10).
 
 ## M3 Stripe Connect onboarding (built; manual acceptance pending)
 
@@ -176,7 +189,7 @@ Built and tested automatically (152 unit/DB tests, 26 E2E × 3 runs). The three 
 **Use case:** a creator publishes a cookbook, posts a reel, and shares a link (bio, story sticker, DM) that takes viewers to the cookbook or the exact recipe, where they buy.
 
 1. [x] **Share tools (2026-12-31):** Copy/Share buttons for the storefront, each published product and each recipe in a live product; locked-recipe teaser pages at `/@handle/cookbook/r/recipe`; studio hint for published recipes not yet in a live cookbook.
-2. [~] **M4 checkout** (part 1 built 2026-12-31, manual Stripe run pending): "Get the cookbook" opens Stripe Checkout (email only, Stripe Tax, withdrawal waiver moved here from M6); webhook → order, transfer, access; success page signs the buyer in; owners see "Open in your library".
+2. [~] **M4 checkout** (parts 1 and 2 built 2026-12-31, manual Stripe run pending): "Get the cookbook" opens Stripe Checkout (email only, Stripe Tax, withdrawal waiver moved here from M6); webhook → order, transfer, access; success page signs the buyer in; owners see "Open in your library".
 3. [ ] **Attribution:** `?ref=` on product and recipe links is stored on the order; the studio shows sales per link.
 4. [ ] **Manual:** checkout and magic link inside the Instagram in-app browser on a real iPhone.
 

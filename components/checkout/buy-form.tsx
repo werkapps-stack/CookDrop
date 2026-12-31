@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
  * Withdrawal waiver + buy button (spec: Security, privacy and legal; DECISIONS D23). A plain form:
  * the browser enforces the checkbox before JavaScript loads, the server checks it again.
  */
-export function BuyForm({ productId, cta }: { productId: string; cta: string }) {
+export function BuyForm({ productId, cta, terms }: { productId: string; cta: string; terms?: string }) {
   const t = useTranslations()
   const [state, action, pending] = useActionState(startCheckout, null)
   return (
@@ -22,6 +22,7 @@ export function BuyForm({ productId, cta }: { productId: string; cta: string }) 
       <Button size="lg" type="submit" className="w-full" disabled={pending}>
         {pending ? t('product.toCheckout') : cta}
       </Button>
+      {terms && <p className="text-center text-xs text-muted-foreground">{terms}</p>}
       {state && !state.ok && (
         <p role="alert" className="text-center text-sm text-destructive">
           {t(`errors.${state.error}`)}

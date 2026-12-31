@@ -39,7 +39,7 @@ export async function setPayoutStatusFor(
  * unverified buyer, a paid order, access). The webhook itself is covered by tests/db/checkout.test.ts
  * and the real Checkout by the manual run in PLAN.md (M4).
  */
-export async function seedPurchase() {
+export async function seedPurchase({ subscription = false } = {}) {
   const sql = postgres(testEnv.DATABASE_URL, { max: 1 })
   const id = crypto.randomUUID().replaceAll('-', '').slice(0, 10)
   try {
@@ -54,19 +54,29 @@ export async function seedPurchase() {
       values (${creator!.id}, 'Bought stew', 'bought-stew', true,
         ${sql.json([{ group: null, amount: 3, unit: null, item: 'paid-for carrots', note: '' }])},
         ${sql.json([{ text: 'Simmer for an hour.', timer_seconds: null }])}) returning id`
-    const [product] = await sql`
-      insert into products (creator_id, type, title, slug, price_cents, status)
-      values (${creator!.id}, 'cookbook', 'Winter Pot', 'winter-pot', 1900, 'published') returning id`
+    // A subscription seeds "Soup Club" (€5 / month) with its first paid invoice instead.
+    const [product] = subscription
+      ? await sql`
+          insert into products (creator_id, type, interval, title, slug, price_cents, status)
+          values (${creator!.id}, 'subscription', 'month', 'Soup Club', 'soup-club', 500, 'published') returning id`
+      : await sql`
+          insert into products (creator_id, type, title, slug, price_cents, status)
+          values (${creator!.id}, 'cookbook', 'Winter Pot', 'winter-pot', 1900, 'published') returning id`
     await sql`insert into product_recipes (product_id, recipe_id, position) values (${product!.id}, ${recipe!.id}, 0)`
     const buyerEmail = `buyer-${id}@test.cookdrop.app`
     const [buyer] = await sql`insert into "user" (email, email_verified) values (${buyerEmail}, false) returning id`
     const sessionId = `cs_test_e2e${id}abcdefghij`
+    const subscriptionId = subscription ? `sub_e2e${id}` : null
     const [order] = await sql`
-      insert into orders (buyer_id, product_id, creator_id, stripe_checkout_session_id, amount_subtotal,
-        amount_tax, amount_total, currency, status, paid_at)
-      values (${buyer!.id}, ${product!.id}, ${creator!.id}, ${sessionId}, 1900, 303, 1900, 'eur', 'paid', now())
+      insert into orders (buyer_id, product_id, creator_id, stripe_checkout_session_id, stripe_invoice_id,
+        stripe_subscription_id, amount_subtotal, amount_tax, amount_total, currency, status, paid_at)
+      values (${buyer!.id}, ${product!.id}, ${creator!.id}, ${sessionId}, ${`in_e2e${id}`}, ${subscriptionId},
+        1900, 303, 1900, 'eur', 'paid', now())
       returning id`
-    await sql`insert into entitlements (buyer_id, product_id, source_order_id) values (${buyer!.id}, ${product!.id}, ${order!.id})`
+    await sql`
+      insert into entitlements (buyer_id, product_id, source_order_id, stripe_subscription_id, current_period_end)
+      values (${buyer!.id}, ${product!.id}, ${order!.id}, ${subscriptionId},
+        ${subscription ? sql`now() + interval '30 days'` : null})`
     return {
       sessionId,
       buyerEmail,

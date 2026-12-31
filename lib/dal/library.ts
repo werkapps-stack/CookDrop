@@ -1,14 +1,52 @@
 import 'server-only'
-import { and, asc, count, desc, eq, exists, or } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { creators, entitlements, productRecipes, products, recipes } from '@/db/schema'
 import { db } from '@/lib/db'
 
 /**
- * What a buyer can open (spec: `has_recipe_access`). Access = an active entitlement on any product
+ * What a buyer can open (spec: `has_recipe_access`). Access = an open entitlement on any product
  * that contains the recipe, or owning the recipe. Archived products stay readable for buyers.
+ * Open: active, or past due while Stripe retries the card, and inside the paid period
+ * (subscriptions; one-off cookbooks have no period end).
  */
+const isOpen = and(
+  inArray(entitlements.status, ['active', 'past_due']),
+  or(isNull(entitlements.currentPeriodEnd), gt(entitlements.currentPeriodEnd, sql`now()`)),
+)
 
-const ownedBy = (userId: string) => and(eq(entitlements.buyerId, userId), eq(entitlements.status, 'active'))
+const ownedBy = (userId: string) => and(eq(entitlements.buyerId, userId), isOpen)
+
+/** True when the user can open this product now. */
+export async function hasEntitlement(userId: string, productId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: entitlements.id })
+    .from(entitlements)
+    .where(and(ownedBy(userId), eq(entitlements.productId, productId)))
+  return !!row
+}
+
+/** The buyer's vault subscriptions, for the account page (managed in the Customer Portal). */
+export async function listSubscriptions(userId: string) {
+  return db
+    .select({
+      subscriptionId: sql<string>`${entitlements.stripeSubscriptionId}`,
+      title: products.title,
+      status: entitlements.status,
+      periodEnd: entitlements.currentPeriodEnd,
+    })
+    .from(entitlements)
+    .innerJoin(products, eq(products.id, entitlements.productId))
+    .where(and(eq(entitlements.buyerId, userId), isNotNull(entitlements.stripeSubscriptionId)))
+    .orderBy(desc(entitlements.createdAt))
+}
+
+export async function ownsSubscription(userId: string, subscriptionId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: entitlements.id })
+    .from(entitlements)
+    .where(and(eq(entitlements.buyerId, userId), eq(entitlements.stripeSubscriptionId, subscriptionId)))
+  return !!row
+}
 
 const cardFields = {
   id: recipes.id,

@@ -25,7 +25,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   // Server actions redirect to Stripe-hosted onboarding, the Express Dashboard (D14) and Checkout (D23).
-  "form-action 'self' https://connect.stripe.com https://checkout.stripe.com",
+  "form-action 'self' https://connect.stripe.com https://checkout.stripe.com https://billing.stripe.com",
   ...(isHttps ? ['upgrade-insecure-requests'] : []),
 ].join('; ')
 

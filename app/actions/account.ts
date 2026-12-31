@@ -1,5 +1,6 @@
 'use server'
 
+import * as Sentry from '@sentry/nextjs'
 import { updateTag } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -9,11 +10,37 @@ import { auth } from '@/lib/auth'
 import { tags } from '@/lib/cache-tags'
 import { APP_NAME } from '@/lib/config'
 import { createDeletionToken, deleteAccount, deletionTokenUser } from '@/lib/dal/account'
+import { ownsSubscription } from '@/lib/dal/library'
 import { rateLimit } from '@/lib/dal/rate-limit'
 import { requireViewer } from '@/lib/dal/viewer'
 import { sendEmail } from '@/lib/email'
 import { actionEmail, noticeEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
+import { createPortalSession } from '@/lib/stripe/subscriptions'
+
+const SUBSCRIPTION_ID = /^sub_[A-Za-z0-9]{8,250}$/
+
+/**
+ * "Manage": opens Stripe's Customer Portal for one of the viewer's subscriptions (update card,
+ * cancel, invoices; spec: Stripe integration § 7). A plain form, so it works before JavaScript loads.
+ */
+export async function openBillingPortal(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const viewer = await requireViewer('/account')
+  const subscriptionId = formData.get('subscriptionId')
+  if (typeof subscriptionId !== 'string' || !SUBSCRIPTION_ID.test(subscriptionId))
+    return { ok: false, error: 'notFound' }
+  if (!(await ownsSubscription(viewer.id, subscriptionId))) return { ok: false, error: 'notFound' }
+  if (!(await rateLimit(`portal:${viewer.id}`, 20, 60 * 60))) return { ok: false, error: 'rateLimited' }
+
+  let url: string
+  try {
+    url = await createPortalSession(subscriptionId, new URL('/account', env.NEXT_PUBLIC_APP_URL).toString())
+  } catch (error) {
+    Sentry.captureException(error)
+    return { ok: false, error: 'portalFailed' }
+  }
+  redirect(url)
+}
 
 /** Step 1: email the signed-in user a single-use link to confirm (DECISIONS D21). */
 export async function requestAccountDeletion(): Promise<ActionResult> {

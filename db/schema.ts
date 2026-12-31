@@ -240,11 +240,14 @@ export const orders = pgTable(
     buyerId: uuid().references(() => user.id, { onDelete: 'set null' }),
     productId: uuid().references(() => products.id, { onDelete: 'set null' }),
     creatorId: uuid().references(() => creators.id, { onDelete: 'set null' }),
-    stripeCheckoutSessionId: text().notNull().unique(),
+    // One-off orders are keyed by their Checkout Session; subscription orders by their invoice,
+    // one per period (the first one also carries its session, for the success page).
+    stripeCheckoutSessionId: text().unique(),
+    stripeInvoiceId: text().unique(),
+    stripeSubscriptionId: text(),
     stripePaymentIntentId: text(),
     stripeChargeId: text(),
     stripeTransferId: text(),
-    stripeInvoiceId: text(),
     amountSubtotal: integer().notNull(),
     amountDiscount: integer().notNull().default(0),
     amountTax: integer().notNull().default(0),
@@ -277,11 +280,12 @@ export const entitlements = pgTable(
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
     sourceOrderId: uuid().references(() => orders.id, { onDelete: 'set null' }),
+    stripeSubscriptionId: text(), // null for one-off cookbooks
     status: entitlementStatus().notNull().default('active'),
     currentPeriodEnd: timestamp({ withTimezone: true }), // null for one-off cookbooks
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.buyerId, t.productId), index().on(t.productId)],
+  (t) => [unique().on(t.buyerId, t.productId), index().on(t.productId), index().on(t.stripeSubscriptionId)],
 )
 
 /** Stripe events seen by the webhook; one is skipped once `processedAt` is set (DECISIONS D11). */

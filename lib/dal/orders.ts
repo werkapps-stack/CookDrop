@@ -1,9 +1,10 @@
 import 'server-only'
-import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { creators, entitlements, orders, products, stripeEvents, user } from '@/db/schema'
 import { CHECKOUT_SIGNIN_WINDOW_MS } from '@/lib/config'
 import { db } from '@/lib/db'
 import type { CheckoutFacts } from '@/lib/stripe/checkout'
+import type { SubscriptionFacts } from '@/lib/stripe/subscriptions'
 
 /**
  * Orders and access (DECISIONS D23). Only the Stripe webhook writes orders and entitlements; the
@@ -21,6 +22,7 @@ export async function getBuyableProduct(productId: string) {
       title: products.title,
       slug: products.slug,
       type: products.type,
+      interval: products.interval,
       priceCents: products.priceCents,
       currency: products.currency,
       handle: creators.handle,
@@ -31,17 +33,6 @@ export async function getBuyableProduct(productId: string) {
     .innerJoin(creators, eq(creators.id, products.creatorId))
     .where(and(eq(products.id, productId), eq(products.status, 'published'), eq(creators.status, 'active')))
   return row ?? null
-}
-
-/** True when the user can already open this product. */
-export async function hasEntitlement(userId: string, productId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: entitlements.id })
-    .from(entitlements)
-    .where(
-      and(eq(entitlements.buyerId, userId), eq(entitlements.productId, productId), eq(entitlements.status, 'active')),
-    )
-  return !!row
 }
 
 export async function getStripeCustomerId(userId: string): Promise<string | null> {
@@ -85,18 +76,42 @@ export type RecordedOrder = {
   product: { id: string; title: string; creatorName: string } | null
 }
 
+/** Which order a payment belongs to: its Checkout Session, or its invoice for subscriptions (D24). */
+export type OrderKey = { sessionId: string } | { invoiceId: string }
+
+const byKey = (key: OrderKey) =>
+  'invoiceId' in key ? eq(orders.stripeInvoiceId, key.invoiceId) : eq(orders.stripeCheckoutSessionId, key.sessionId)
+
+function keyOf(facts: CheckoutFacts): OrderKey {
+  if (facts.subscriptionId) {
+    if (!facts.invoiceId) throw new Error('Subscription payment without an invoice')
+    return { invoiceId: facts.invoiceId }
+  }
+  if (!facts.sessionId) throw new Error('One-off payment without a Checkout Session')
+  return { sessionId: facts.sessionId }
+}
+
 /**
- * Writes what a Checkout Session says, in one transaction: the buyer (found by id or email, or
- * created unverified), the order (once per session), and access once it's paid. Safe to repeat and
- * to call for events in any order.
+ * Writes what a payment says, in one transaction: the buyer (found by id or email, or created
+ * unverified), the order (once per Checkout Session, or per invoice for subscriptions), and access
+ * once it's paid. Safe to repeat and to call for events in any order.
  */
 export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrder> {
-  if (facts.state === 'open') throw new Error('Checkout Session is not complete')
+  if (facts.state === 'open') throw new Error('Payment is not complete')
+  const key = keyOf(facts)
   return db.transaction(async (tx) => {
-    // Buyer: the signed-in user who started Checkout, else whoever owns the email they typed.
-    let buyer = facts.buyerId
-      ? (await tx.select({ id: user.id, email: user.email }).from(user).where(eq(user.id, facts.buyerId)))[0]
-      : undefined
+    // Buyer: the signed-in user who started Checkout, else the subscription's earlier buyer (the
+    // card holder may change their email in the portal), else whoever owns the email they typed.
+    const findUser = async (where: ReturnType<typeof eq>) =>
+      (await tx.select({ id: user.id, email: user.email }).from(user).where(where))[0]
+    let buyer = facts.buyerId ? await findUser(eq(user.id, facts.buyerId)) : undefined
+    if (!buyer && facts.subscriptionId) {
+      const earlier = tx
+        .select({ id: orders.buyerId })
+        .from(orders)
+        .where(and(eq(orders.stripeSubscriptionId, facts.subscriptionId), isNotNull(orders.buyerId)))
+      buyer = await findUser(inArray(user.id, earlier))
+    }
     let isNewBuyer = false
     if (!buyer) {
       if (!facts.email) throw new Error('Checkout Session has no email')
@@ -106,9 +121,7 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
         .onConflictDoNothing()
         .returning({ id: user.id, email: user.email })
       isNewBuyer = !!created
-      buyer =
-        created ??
-        (await tx.select({ id: user.id, email: user.email }).from(user).where(eq(user.email, facts.email)))[0]
+      buyer = created ?? (await findUser(eq(user.email, facts.email)))
       if (!buyer) throw new Error('Buyer could not be stored')
     }
     if (facts.customerId) {
@@ -138,6 +151,8 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
         productId: product?.id ?? null,
         creatorId: product?.creatorId ?? null,
         stripeCheckoutSessionId: facts.sessionId,
+        stripeInvoiceId: facts.subscriptionId ? facts.invoiceId : null,
+        stripeSubscriptionId: facts.subscriptionId,
         amountSubtotal: facts.amountSubtotal,
         amountDiscount: facts.amountDiscount,
         amountTax: facts.amountTax,
@@ -146,10 +161,17 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
         buyerCountry: facts.country,
         withdrawalWaiverAt: facts.waiverAt,
         // Only a buyer this purchase created may be signed in by the success page (D23).
-        signinUsedAt: isNewBuyer ? null : new Date(),
+        signinUsedAt: isNewBuyer && !facts.isRenewal ? null : new Date(),
         status: 'pending',
       })
-      .onConflictDoNothing({ target: orders.stripeCheckoutSessionId })
+      .onConflictDoNothing({ target: 'invoiceId' in key ? orders.stripeInvoiceId : orders.stripeCheckoutSessionId })
+    if (facts.subscriptionId && facts.sessionId) {
+      // invoice.paid may have stored the first order before the session event arrived.
+      await tx
+        .update(orders)
+        .set({ stripeCheckoutSessionId: facts.sessionId })
+        .where(and(byKey(key), isNull(orders.stripeCheckoutSessionId)))
+    }
 
     let becamePaid = false
     if (facts.state === 'paid') {
@@ -164,7 +186,7 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
           amountTax: facts.amountTax,
           amountTotal: facts.amountTotal,
         })
-        .where(and(eq(orders.stripeCheckoutSessionId, facts.sessionId), eq(orders.status, 'pending')))
+        .where(and(byKey(key), eq(orders.status, 'pending')))
         .returning({ id: orders.id })
       becamePaid = moved.length > 0
     }
@@ -177,14 +199,33 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
         productId: orders.productId,
       })
       .from(orders)
-      .where(eq(orders.stripeCheckoutSessionId, facts.sessionId))
+      .where(byKey(key))
     if (!order) throw new Error('Order could not be stored')
 
-    if (order.status === 'paid' && order.productId) {
+    // Only the call that made the order paid grants access, so a late repeat can't reopen access
+    // that was taken away since. Buying again after access ended reopens it.
+    if (becamePaid && order.productId) {
       await tx
         .insert(entitlements)
-        .values({ buyerId: buyer.id, productId: order.productId, sourceOrderId: order.id })
-        .onConflictDoNothing({ target: [entitlements.buyerId, entitlements.productId] })
+        .values({
+          buyerId: buyer.id,
+          productId: order.productId,
+          sourceOrderId: order.id,
+          stripeSubscriptionId: facts.subscriptionId,
+          currentPeriodEnd: facts.periodEnd,
+        })
+        .onConflictDoUpdate({
+          target: [entitlements.buyerId, entitlements.productId],
+          set: {
+            status: 'active',
+            sourceOrderId: order.id,
+            stripeSubscriptionId: facts.subscriptionId,
+            // Invoices may arrive out of order: keep the latest paid period.
+            currentPeriodEnd: facts.periodEnd
+              ? sql`greatest(${entitlements.currentPeriodEnd}, ${facts.periodEnd.toISOString()}::timestamptz)`
+              : null,
+          },
+        })
     }
 
     return {
@@ -198,12 +239,12 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
   })
 }
 
-/** A delayed payment (SEPA) failed. Returns who to tell, once. */
-export async function failCheckout(sessionId: string) {
+/** A delayed payment (SEPA) or a first subscription payment failed. Returns who to tell, once. */
+export async function failCheckout(key: OrderKey) {
   const [row] = await db
     .update(orders)
     .set({ status: 'failed' })
-    .where(and(eq(orders.stripeCheckoutSessionId, sessionId), eq(orders.status, 'pending')))
+    .where(and(byKey(key), eq(orders.status, 'pending')))
     .returning({ buyerId: orders.buyerId, productId: orders.productId })
   if (!row?.buyerId || !row.productId) return null
   const [info] = await db
@@ -213,6 +254,35 @@ export async function failCheckout(sessionId: string) {
     .innerJoin(creators, eq(creators.id, products.creatorId))
     .where(eq(user.id, row.buyerId))
   return info ?? null
+}
+
+/**
+ * Mirrors a subscription's state on the buyer's access (spec: `customer.subscription.*`). Past due
+ * keeps access while Stripe retries the card; Stripe then cancels it. Revoked access (refund,
+ * lost dispute) stays revoked.
+ */
+export async function syncSubscriptionAccess(sub: SubscriptionFacts) {
+  const status =
+    sub.status === 'active' || sub.status === 'trialing'
+      ? 'active'
+      : sub.status === 'past_due'
+        ? 'past_due'
+        : 'canceled' // canceled, unpaid, paused, incomplete(_expired)
+  await db
+    .update(entitlements)
+    .set({ status, currentPeriodEnd: sub.periodEnd })
+    .where(and(eq(entitlements.stripeSubscriptionId, sub.id), ne(entitlements.status, 'revoked')))
+}
+
+/** Who to tell that a renewal failed. */
+export async function getSubscriptionBuyer(subscriptionId: string) {
+  const [row] = await db
+    .select({ email: user.email, title: products.title })
+    .from(entitlements)
+    .innerJoin(user, eq(user.id, entitlements.buyerId))
+    .innerJoin(products, eq(products.id, entitlements.productId))
+    .where(eq(entitlements.stripeSubscriptionId, subscriptionId))
+  return row ?? null
 }
 
 /** What sending the creator's share needs. Null when the creator is gone (nothing to send to). */
@@ -258,7 +328,7 @@ export async function getCheckoutResult(sessionId: string) {
       buyerId: orders.buyerId,
       productId: orders.productId,
       productTitle: products.title,
-      canSignIn: sql<boolean>`${orders.signinUsedAt} is null and ${orders.createdAt} > ${signinCutoff().toISOString()}::timestamptz and not ${user.emailVerified}`,
+      canSignIn: sql<boolean>`${orders.signinUsedAt} is null and ${inSigninWindow} and not ${user.emailVerified}`,
     })
     .from(orders)
     .leftJoin(products, eq(products.id, orders.productId))
@@ -267,7 +337,8 @@ export async function getCheckoutResult(sessionId: string) {
   return row ?? null
 }
 
-const signinCutoff = () => new Date(Date.now() - CHECKOUT_SIGNIN_WINDOW_MS)
+/** Paid recently enough for the one-time sign-in. The database clock, so pages never read the time. */
+const inSigninWindow = sql`${orders.createdAt} > now() - ${CHECKOUT_SIGNIN_WINDOW_MS / 1000}::int * interval '1 second'`
 
 /**
  * Uses up the success page's one sign-in. Returns the buyer to sign in, or null when the order
@@ -285,7 +356,7 @@ export async function claimCheckoutSignIn(
         eq(orders.stripeCheckoutSessionId, sessionId),
         eq(orders.status, 'paid'),
         isNull(orders.signinUsedAt),
-        gt(orders.createdAt, signinCutoff()),
+        inSigninWindow,
         inArray(orders.buyerId, unverified),
       ),
     )

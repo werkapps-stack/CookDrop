@@ -74,3 +74,26 @@ test('buying needs the withdrawal waiver; creators see their own cookbook instea
   await expect(page.getByText('This is your cookbook.', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: /Get the cookbook/ })).toHaveCount(0)
 })
+
+test('a subscriber opens the vault and manages the subscription from their account', async ({ page }) => {
+  const sale = await seedPurchase({ subscription: true })
+  await page.goto(`/checkout/success?session_id=${sale.sessionId}`)
+  await page.getByRole('button', { name: 'Open my cookbook' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Soup Club' })).toBeVisible()
+
+  await page.goto('/account')
+  const subs = page.getByRole('region', { name: 'Subscriptions' })
+  await expect(subs.getByText('Soup Club')).toBeVisible()
+  await expect(subs.getByText(/^Paid until /)).toBeVisible()
+  // The seeded subscription doesn't exist at Stripe: the portal can't open, and says so.
+  await subs.getByRole('button', { name: 'Manage subscription: Soup Club' }).click()
+  await expect(subs.getByRole('alert')).toHaveText(/couldn't open your subscription settings/)
+})
+
+test('a subscription shows how it renews before joining', async ({ page }) => {
+  const sale = await seedPurchase({ subscription: true })
+  await page.goto(`/@${sale.handle}/soup-club`)
+  await expect(page.getByRole('button', { name: /Join for/ })).toBeEnabled()
+  await expect(page.getByText('Renews automatically at', { exact: false })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: /I want immediate access/ })).toBeVisible()
+})
