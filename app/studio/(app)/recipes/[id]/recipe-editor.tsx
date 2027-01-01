@@ -16,13 +16,23 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { DIETS, type RecipeInput } from '@/lib/schemas/recipe'
 import { cn } from '@/lib/utils'
+import type { RecipeDraft } from '@/lib/recipes/ai-draft'
+import { ImportPanel } from './import-panel'
 import { IngredientsField } from './ingredients-field'
 import { StepsField } from './steps-field'
 
 type SaveState = 'saved' | 'saving' | 'error'
 const AUTOSAVE_MS = 3000
 
-export function RecipeEditor({ id, initial }: { id: string; initial: RecipeInput }) {
+export function RecipeEditor({
+  id,
+  initial,
+  importEnabled,
+}: {
+  id: string
+  initial: RecipeInput
+  importEnabled: boolean
+}) {
   const t = useTranslations('recipeEditor')
   const tCommon = useTranslations('common')
   const tDiets = useTranslations('diets')
@@ -33,6 +43,23 @@ export function RecipeEditor({ id, initial }: { id: string; initial: RecipeInput
   const [problems, setProblems] = useState<string[]>([])
   const [tab, setTab] = useState<'edit' | 'preview'>('edit')
   const lastSaved = useRef(JSON.stringify(initial))
+  const [review, setReview] = useState<string[]>([])
+  const isEmpty = (r: RecipeInput) => !r.title.trim() && r.ingredients.length === 0 && r.steps.length === 0
+
+  // An AI draft replaces the written fields; photo, reel URL and publishing stay as they are (D30).
+  const applyDraft = (draft: RecipeDraft) => {
+    const dirty = { shouldDirty: true }
+    setValue('title', draft.title, dirty)
+    setValue('description', draft.description, dirty)
+    setValue('servings', draft.servings, dirty)
+    setValue('prepMinutes', draft.prepMinutes, dirty)
+    setValue('cookMinutes', draft.cookMinutes, dirty)
+    setValue('ingredients', draft.ingredients, dirty)
+    setValue('steps', draft.steps, dirty)
+    setValue('tags', draft.tags, dirty)
+    setValue('diets', draft.diets, dirty)
+    setReview(draft.review)
+  }
 
   const save = useCallback(async () => {
     const snapshot = getValues()
@@ -119,6 +146,14 @@ export function RecipeEditor({ id, initial }: { id: string; initial: RecipeInput
               problems={problems}
             />
 
+            <ImportPanel
+              enabled={importEnabled}
+              open={isEmpty(initial)}
+              reelUrl={() => getValues('reelUrl')}
+              hasContent={() => !isEmpty(getValues())}
+              onDraft={applyDraft}
+            />
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="title">{t('title')}</Label>
               <Input id="title" placeholder={t('titlePlaceholder')} {...register('title')} />
@@ -164,7 +199,7 @@ export function RecipeEditor({ id, initial }: { id: string; initial: RecipeInput
               ))}
             </div>
 
-            <IngredientsField control={control} setValue={setValue} />
+            <IngredientsField control={control} setValue={setValue} review={review} />
             <StepsField control={control} getValues={getValues} setValue={setValue} />
 
             <div className="flex flex-col gap-2">

@@ -1,11 +1,14 @@
 'use server'
 
 import { randomUUID } from 'node:crypto'
+import * as Sentry from '@sentry/nextjs'
 import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import type { ActionResult } from '@/lib/action-result'
+import { aiImportAvailable, draftRecipe } from '@/lib/ai/recipe-import'
 import { tags } from '@/lib/cache-tags'
+import { finishImport, startImport } from '@/lib/dal/ai-imports'
 import { requireCreator } from '@/lib/dal/creators'
 import { deleteDraftProduct, saveProduct, setProductStatus } from '@/lib/dal/products'
 import { saveProfile } from '@/lib/dal/profile'
@@ -13,6 +16,7 @@ import { rateLimit } from '@/lib/dal/rate-limit'
 import { createRecipe, deleteRecipe, saveRecipe } from '@/lib/dal/recipes'
 import { recordUpload, sweepUploads } from '@/lib/dal/uploads'
 import { toWebp } from '@/lib/images'
+import { importInputSchema, toDraft, type RecipeDraft } from '@/lib/recipes/ai-draft'
 import type { ProductInput } from '@/lib/schemas/product'
 import type { ProfileInput } from '@/lib/schemas/profile'
 import type { RecipeInput } from '@/lib/schemas/recipe'
@@ -72,6 +76,34 @@ export async function saveRecipeAction(id: string, input: RecipeInput): Promise<
   updateTag(tags.creator(creator.id))
   sweepLater(creator)
   return { ok: true }
+}
+
+/**
+ * AI import (DECISIONS D30): a pasted caption becomes a draft the editor fills in and the creator
+ * reviews. Nothing is saved to the recipe here; the editor's autosave does that.
+ */
+export async function importRecipeAction(input: {
+  caption: string
+  reelUrl: string
+}): Promise<ActionResult<RecipeDraft>> {
+  const { creator } = await requireCreator('/studio/recipes')
+  if (!aiImportAvailable()) return { ok: false, error: 'importUnavailable' }
+  const parsed = importInputSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'invalid' }
+  if (!(await rateLimit(`ai-import:${creator.id}`, 50, 24 * 60 * 60))) return { ok: false, error: 'importLimit' }
+
+  const logId = await startImport(creator, parsed.data.caption, parsed.data.reelUrl || null)
+  let draft: RecipeDraft | null = null
+  try {
+    const answer = await draftRecipe(parsed.data.caption)
+    if (answer) draft = toDraft(answer)
+  } catch (error) {
+    Sentry.captureException(error)
+  }
+  // An answer without ingredients or steps isn't a recipe: treat it like a failure.
+  if (draft && draft.ingredients.length === 0 && draft.steps.length === 0) draft = null
+  await finishImport(logId, draft)
+  return draft ? { ok: true, data: draft } : { ok: false, error: 'importFailed' }
 }
 
 export async function deleteRecipeAction(id: string): Promise<void> {

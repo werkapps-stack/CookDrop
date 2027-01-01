@@ -259,6 +259,13 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Cron jobs** (`/api/cron/[job]`, Bearer `CRON_SECRET`, Ploi scheduler): `payout-reminders` hourly (once per creator, 24 h to 14 days after sign-up, payouts not ready, not suspended); `new-recipes` weekly (recipes newly published in a published vault, one email per vault to subscribers with open access). Both mark rows before sending, so a failure skips an email rather than sending it twice. "New recipes" uses `product_recipes.announced_at`, preserved when a product is saved; rows from before the migration count as announced.
 - **The welcome email is sent before the creator's transfer** so a transfer retry can't lose it (it was only sent on the call that marked the order paid).
 
+## D30 AI recipe import (M7 part 3, 2027-01-01)
+
+- **Claude Opus 5.6 at effort `low`** with a Zod-validated structured output and server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). Opus 5.6 needs the Anthropic organization on 30-day data retention (not zero data retention). Low effort keeps an import under the spec's 15 s; it's extraction, not reasoning.
+- **In the editor, not a separate page:** a panel fills the current draft; autosave stores it. Rows needing review are outlined in amber until an amount is entered (matched by ingredient text, so reordering keeps the mark). The output is clamped to the recipe schema before the editor sees it.
+- **`ai_imports`** logs each import (spec fields). 50 per creator per day. `ANTHROPIC_API_KEY` is optional: without it the panel says import isn't available.
+- **The caption is untrusted text:** it goes inside tags with an instruction to treat it as data; the output can only ever be a recipe draft the creator reviews, so a prompt injection can at worst produce a wrong draft.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

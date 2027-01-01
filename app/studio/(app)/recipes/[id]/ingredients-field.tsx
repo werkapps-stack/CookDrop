@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Controller, useFieldArray, useWatch, type Control, type UseFormSetValue } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, TriangleAlert, Trash2 } from 'lucide-react'
 import { AmountInput } from '@/components/inputs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,16 +13,22 @@ import { groupIngredients } from '@/lib/recipes/group'
 import { parseIngredientBlock } from '@/lib/recipes/parse'
 import { COMMON_UNITS } from '@/lib/recipes/units'
 import type { Ingredient, RecipeInput } from '@/lib/schemas/recipe'
+import { cn } from '@/lib/utils'
 
 const blank = (group: string | null): Ingredient => ({ group, amount: null, unit: '', item: '', note: '' })
 
-/** Ingredient rows in sections. Rows move within their section; paste a block to add many at once. */
+/**
+ * Ingredient rows in sections. Rows move within their section; paste a block to add many at once.
+ * Rows named in `review` (from an AI import, D30) are outlined in amber until they get an amount.
+ */
 export function IngredientsField({
   control,
   setValue,
+  review = [],
 }: {
   control: Control<RecipeInput>
   setValue: UseFormSetValue<RecipeInput>
+  review?: string[]
 }) {
   const t = useTranslations('recipeEditor')
   const tCommon = useTranslations('common')
@@ -63,86 +69,101 @@ export function IngredientsField({
               </div>
             )}
             <ol className="flex flex-col gap-3">
-              {g.items.map(({ index }, pos) => (
-                <li
-                  key={fields[index]?.id ?? index}
-                  className="grid grid-cols-[6rem_6rem_1fr] gap-2 rounded-lg border bg-card p-2 sm:grid-cols-[5.5rem_6rem_1fr_1fr_auto]"
-                >
-                  <Controller
-                    control={control}
-                    name={`ingredients.${index}.amount`}
-                    render={({ field }) => (
-                      <AmountInput
-                        aria-label={t('amount')}
-                        placeholder={t('amount')}
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
+              {g.items.map(({ index }, pos) => {
+                const row = ingredients[index]
+                const check = !!row && row.amount === null && review.includes(row.item)
+                return (
+                  <li
+                    key={fields[index]?.id ?? index}
+                    data-review={check || undefined}
+                    className={cn(
+                      'grid grid-cols-[6rem_6rem_1fr] gap-2 rounded-lg border bg-card p-2 sm:grid-cols-[5.5rem_6rem_1fr_1fr_auto]',
+                      check && 'border-2 border-warning bg-warning/10',
                     )}
-                  />
-                  <Controller
-                    control={control}
-                    name={`ingredients.${index}.unit`}
-                    render={({ field }) => (
-                      <Input
-                        aria-label={t('unit')}
-                        placeholder={t('unit')}
-                        list="units"
-                        autoCapitalize="none"
-                        {...field}
-                      />
+                  >
+                    {check && (
+                      <p id={`check-${index}`} className="col-span-full flex items-center gap-1.5 text-xs font-medium">
+                        <TriangleAlert aria-hidden className="size-4 text-warning" />
+                        {t('checkAmount')}
+                      </p>
                     )}
-                  />
-                  <Controller
-                    control={control}
-                    name={`ingredients.${index}.item`}
-                    render={({ field }) => <Input aria-label={t('item')} placeholder={t('item')} {...field} />}
-                  />
-                  <Controller
-                    control={control}
-                    name={`ingredients.${index}.note`}
-                    render={({ field }) => (
-                      <Input
-                        aria-label={t('note')}
-                        placeholder={t('notePlaceholder')}
-                        className="col-span-2 sm:col-span-1"
-                        {...field}
-                      />
-                    )}
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tCommon('moveUp')}
-                      disabled={pos === 0}
-                      onClick={() => swap(index, index - 1)}
-                    >
-                      <ArrowUp />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tCommon('moveDown')}
-                      disabled={pos === g.items.length - 1}
-                      onClick={() => swap(index, index + 1)}
-                    >
-                      <ArrowDown />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tCommon('remove')}
-                      onClick={() => remove(index)}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </li>
-              ))}
+                    <Controller
+                      control={control}
+                      name={`ingredients.${index}.amount`}
+                      render={({ field }) => (
+                        <AmountInput
+                          aria-label={t('amount')}
+                          aria-describedby={check ? `check-${index}` : undefined}
+                          placeholder={t('amount')}
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <Controller
+                      control={control}
+                      name={`ingredients.${index}.unit`}
+                      render={({ field }) => (
+                        <Input
+                          aria-label={t('unit')}
+                          placeholder={t('unit')}
+                          list="units"
+                          autoCapitalize="none"
+                          {...field}
+                        />
+                      )}
+                    />
+                    <Controller
+                      control={control}
+                      name={`ingredients.${index}.item`}
+                      render={({ field }) => <Input aria-label={t('item')} placeholder={t('item')} {...field} />}
+                    />
+                    <Controller
+                      control={control}
+                      name={`ingredients.${index}.note`}
+                      render={({ field }) => (
+                        <Input
+                          aria-label={t('note')}
+                          placeholder={t('notePlaceholder')}
+                          className="col-span-2 sm:col-span-1"
+                          {...field}
+                        />
+                      )}
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={tCommon('moveUp')}
+                        disabled={pos === 0}
+                        onClick={() => swap(index, index - 1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={tCommon('moveDown')}
+                        disabled={pos === g.items.length - 1}
+                        onClick={() => swap(index, index + 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={tCommon('remove')}
+                        onClick={() => remove(index)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </li>
+                )
+              })}
             </ol>
             <Button
               type="button"

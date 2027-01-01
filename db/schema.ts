@@ -460,6 +460,26 @@ export const reviews = pgTable(
   ],
 )
 
+/** Each AI recipe import (spec; DECISIONS D30): what the creator pasted and what came back. */
+export const aiImports = pgTable(
+  'ai_imports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    creatorId: uuid()
+      .notNull()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    sourceText: text().notNull(),
+    sourceUrl: text(),
+    result: jsonb(),
+    status: text().notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.creatorId, t.createdAt),
+    check('ai_imports_status', sql`${t.status} in ('pending', 'done', 'failed')`),
+  ],
+)
+
 // ── Infrastructure ──
 
 /** Fixed-window counters for lib/rate-limit.ts (DECISIONS D6). */

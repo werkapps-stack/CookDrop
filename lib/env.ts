@@ -47,6 +47,8 @@ const schema = z.object({
   STRIPE_CONNECT_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
   // Shared with the Ploi scheduler for /api/cron/<job> (DECISIONS D29). Without it, cron is refused.
   CRON_SECRET: isDeployed ? z.string().min(32, 'must be at least 32 characters') : z.string().min(32).optional(),
+  // AI recipe import (DECISIONS D30). Optional everywhere: without it the import panel says so.
+  ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
 })

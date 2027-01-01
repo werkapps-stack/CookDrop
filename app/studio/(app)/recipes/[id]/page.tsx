@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { StudioPage } from '@/components/page-header'
 import { PageSkeleton } from '@/components/page-shell'
+import { aiImportAvailable } from '@/lib/ai/recipe-import'
 import { requireCreator } from '@/lib/dal/creators'
 import { getOwnRecipe } from '@/lib/dal/recipes'
 import type { RecipeInput } from '@/lib/schemas/recipe'
@@ -44,7 +45,7 @@ async function Editor({ params }: Pick<PageProps<'/studio/recipes/[id]'>, 'param
   }
   return (
     <StudioPage wide>
-      <RecipeEditor id={recipe.id} initial={initial} />
+      <RecipeEditor id={recipe.id} initial={initial} importEnabled={aiImportAvailable()} />
     </StudioPage>
   )
 }

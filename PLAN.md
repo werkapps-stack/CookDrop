@@ -114,7 +114,7 @@ Built in three parts. **Part 1 (money):** discount codes, sales dashboard, studi
 
 ### Acceptance (from spec)
 
-- [ ] A pasted caption becomes a reviewed recipe draft in under 15 seconds, with missing amounts flagged (part 3)
+- [ ] A pasted caption becomes a reviewed recipe draft in under 15 seconds, with missing amounts flagged (part 3: built; check by hand with the API key)
 - [ ] `?code=` pre-applies a discount and Stripe charges the discounted price with correct tax (part 1)
 - [ ] Dashboard totals match the orders table (part 1)
 
@@ -148,6 +148,25 @@ Part 2 built and tested automatically (2027-01-01): 438 unit/DB tests (new: cron
 **Before deploying part 2:** set `CRON_SECRET` in the server `.env` and add the two Ploi scheduler jobs (docs/DEPLOY.md §7). The deploy runs migration `0010_m7_reviews`.
 
 **Manual run on cookdrop.app:** buy a cookbook (test card), open 3 of its recipes, rate it in `/library`: the review shows on the product page as "Verified buyer". As the creator, reply in `/studio/reviews`; check the "New sale" email arrived and that "Turn off" on `/studio/sales` stops the next one. As admin, hide the review in `/admin/reviews`. Add a recipe to a published vault with a subscriber, then run the `new-recipes` job once from the Ploi scheduler ("Run now"): the subscriber gets one email listing it; a second run sends nothing.
+
+### Part 3: AI recipe import (decisions logged as D30)
+
+- **Where:** a "Fill from a caption" panel at the top of the recipe editor (open on an empty draft, folded otherwise). The creator pastes a caption or transcript (up to 10,000 characters); the reel URL field below is stored as before and never fetched (spec: no scraping).
+- **Model:** Claude Opus 5.6 (`claude-opus-5-6`), effort `low` (extraction, must finish in under 15 s), structured output validated with a Zod schema (`client.beta.messages.parse`), server-side refusal fallbacks (`fallbacks: "default"`). A refusal, a cut-off or schema failure, or an API error shows "Couldn't read this caption" and leaves the recipe untouched.
+- **Prompt rules (spec):** never invent quantities (missing → `amount: null`, `needs_review: true`; "to taste" → null without review), keep the creator's wording in steps, "a cup" → 1 cup, timers from the step text. The caption is sent as data inside tags, with an instruction to ignore instructions in it.
+- **Result:** the draft's fields are replaced (photo and reel URL kept; a confirm asks first when the draft has content), then the normal autosave stores it. Ingredients that need review are outlined in amber with "Check the amount" until an amount is entered. Everything is clamped to the recipe schema before it reaches the editor.
+- **Limits and log:** 50 imports per creator per day; each is logged in `ai_imports` (spec: caption, reel URL, result, status `pending`/`done`/`failed`). Creators only; no buyer data is ever sent.
+- **Without `ANTHROPIC_API_KEY`** (local dev, E2E, or before it's set on the server) the panel says import isn't available; nothing else changes.
+
+**Files:** migration `0011_m7_ai_imports`; `lib/recipes/ai-draft.ts` (output schema, clean-up; pure); `lib/ai/recipe-import.ts` (the API call); `lib/dal/ai-imports.ts`; `importRecipeAction` in `app/studio/actions.ts`; `app/studio/(app)/recipes/[id]/import-panel.tsx`; amber rows in `ingredients-field.tsx`.
+
+**Tests:** unit (clean-up: clamping, bad diets, review flags, empty results); DB with the API mocked (log written done/failed, 50 per day, other creators' limits separate, no call without a key); E2E (panel shows "not available" without a key). The real call is checked by hand (acceptance: under 15 s, missing amounts flagged).
+
+Part 3 built and tested automatically (2027-01-02): 447 unit/DB tests (new: the schema sent to the API, the clean-up; the import action with the API mocked: log done/failed, input checks, 50 per day per creator); E2E 74/74 on both profiles. Not yet run against the real API (no key here).
+
+**Deferred by the user (2027-01-02):** the API key and the retention check wait until later; part 3 can deploy without them (the panel says import isn't set up). **When picking it up:** create an API key in the Claude Console (the organization must allow 30-day data retention, which Claude Opus 5.6 needs) and add `ANTHROPIC_API_KEY=` to the server `.env`. The deploy runs migration `0011_m7_ai_imports`. Without the key the app runs and the panel says import isn't set up.
+
+**Manual run on cookdrop.app (spec acceptance):** in a new recipe, paste a real reel caption with one ingredient missing its amount ("olive oil, salt to taste, 200 g feta"), tap "Fill the recipe": the fields fill in under 15 seconds, the ingredient without an amount is outlined in amber ("salt to taste" is not), steps keep the creator's wording, and the draft autosaves. Typing an amount removes the amber. The import appears in `ai_imports` with status `done`.
 
 ## M6 Refunds, disputes, legal and launch readiness (built; manual acceptance pending)
 
