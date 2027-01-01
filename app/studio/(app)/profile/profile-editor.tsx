@@ -172,12 +172,17 @@ export function ProfileEditor({ initial }: { initial: ProfileInput }) {
             }}
           />
           <div className="mt-4 flex justify-center">
-            <span
-              className="inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold text-white"
+            {/* Looks like the storefront's buttons (brand colour), so it must work like one: it opens
+                the saved storefront in a new tab, keeping unsaved edits here. */}
+            <a
+              href={`/@${initial.handle}`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold text-white focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               style={{ backgroundColor: accessibleOnWhite(color) }}
             >
-              {tCommon('preview')}
-            </span>
+              {t('openStorefront')}
+            </a>
           </div>
         </div>
       </aside>

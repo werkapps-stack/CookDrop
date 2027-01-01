@@ -346,7 +346,8 @@
     "website": "Website",
     "brandColor": "Brand colour",
     "brandColorHint": "Used for buttons on your storefront. We darken it if needed so text stays readable.",
-    "livePreview": "Preview"
+    "livePreview": "Preview",
+    "openStorefront": "Open my storefront"
   },
   "storefront": {
     "freeRecipes": "Free recipes",
