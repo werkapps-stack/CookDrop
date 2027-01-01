@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { LibraryHeader } from '@/app/library/header'
 import { PageSkeleton } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
+import { buttonVariants } from '@/components/ui/button'
 import { APP_DOMAIN } from '@/lib/config'
 import { getOwnCreator } from '@/lib/dal/creators'
 import { listSubscriptions } from '@/lib/dal/library'
@@ -63,6 +64,20 @@ async function Account() {
             </ul>
           </section>
         )}
+        <section aria-labelledby="your-data" className="flex flex-col gap-4 rounded-xl bg-card p-6 shadow-card">
+          <h2 id="your-data" className="text-xl">
+            {t('dataTitle')}
+          </h2>
+          <p className="text-muted-foreground">{t('dataBody')}</p>
+          {/* A plain link: the route answers with a file download. */}
+          <a
+            href="/account/export"
+            download
+            className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+          >
+            {t('dataDownload')}
+          </a>
+        </section>
         <section aria-labelledby="delete-account" className="flex flex-col gap-4 rounded-xl bg-card p-6 shadow-card">
           <h2 id="delete-account" className="text-xl">
             {t('deleteTitle')}

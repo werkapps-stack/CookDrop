@@ -43,3 +43,8 @@ export const creatorFeeSchema = z.object({
     .transform((text) => Math.round(Number(text.replace(',', '.')) * 100))
     .refine((bps) => bps <= 5000, 'feeInvalid'),
 })
+
+export const closeReportSchema = z.object({
+  reportId: z.uuid(),
+  status: z.enum(['resolved', 'dismissed']),
+})

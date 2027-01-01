@@ -75,3 +75,17 @@ export const PAYOUT_COUNTRIES = [
   'GB',
 ] as const
 export type PayoutCountry = (typeof PAYOUT_COUNTRIES)[number]
+
+/**
+ * Business details for the legal pages (DECISIONS D27). Fill in every "[…]" before going live:
+ * the legal pages show a draft notice while any is left. The lawyer approves the final wording.
+ */
+export const LEGAL = {
+  owner: '[Full name of the business owner]',
+  address: '[Street and number, postcode, city, Germany]',
+  email: 'hi@cookdrop.app',
+  phone: '[Phone number]',
+  vatId: '[VAT ID (USt-IdNr.) DE…, once issued]',
+  updated: '1 January 2027',
+} as const
+export const LEGAL_IS_DRAFT = Object.values(LEGAL).some((value) => value.startsWith('['))

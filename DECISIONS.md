@@ -234,8 +234,16 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Admin panel basics:** `/admin` (money per currency incl. "kept by the platform" to reconcile with Stripe, orders by status, open disputes), `/admin/orders` (search by email, @handle, order id or any stored Stripe id), `/admin/creators` (suspend/reactivate, fee for future sales). Non-admins get the not-found page; every admin DAL function checks the role again. Every admin is emailed when a dispute opens.
 - **Schema:** `orders.creator_amount_reversed`; `orders.stripe_charge_id` is unique (the webhook finds orders by charge).
 
+## D27 Legal pages, privacy and content reports (M6 part 2, 2027-01-01)
+
+- **No cookie banner** (changes the spec): the only cookie is the login session (essential), analytics are cookieless (PostHog EU), and local storage holds only what the buyer chose (servings, units), which § 25 (2) TDDDG exempts. The privacy policy says so. Anything that stores on the device for analytics or ads needs a banner with "Reject all" as easy as "Accept all" first. Confirm with the lawyer.
+- **Legal pages** at `/legal/imprint`, `/privacy`, `/terms`, `/creator-terms`: one static route, texts in `messages/*.json` (German arrives with M8), business details in one `LEGAL` constant in `lib/config.ts`. Each page shows a draft notice while a detail is still "[…]". Templates for the lawyer; they describe what the app really does (processors, retention, refund rule, subscription cancel, proportional share on refunds, DAC7). Links in every footer, "By buying you accept…" under the buy button, "By claiming your link you accept the creator terms" at onboarding.
+- **Content reports** (DSA Art. 16) replace D11's `content_reports` shape: the reported page is stored as a path (storefront, cookbook or preview), plus reason, explanation, name, email and a good-faith confirmation. Anyone can send one from "Report this content" on storefronts, product and preview pages (5 per hour per IP); the sender gets a receipt email. `/admin/reports` lists open reports first; admins act (ask the creator, suspend), answer by email and close the report.
+- **Download my data** on `/account`: one JSON file with the account, purchases, access, favourites, opens, shopping list, and for creators their profile, recipes, products and sales (without buyer details). A GET route, rate limited, never cached.
+- **Backups:** their own AWS bucket and key (not the app's); the restore test is written out in DEPLOY § 6.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
-- Legal page details (Impressum, VAT ID, address).
+- Legal page details: fill in `LEGAL` in `lib/config.ts` (name, address, phone, VAT ID); the lawyer approves the texts and the no-banner decision (D27).
 - When a creator deletes their account, their subscribers are canceled at once: refund the unused part of the period, or not?

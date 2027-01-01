@@ -1,7 +1,19 @@
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, inArray, isNotNull, like, or } from 'drizzle-orm'
-import { creators, entitlements, products, recipes, uploads, user, verification } from '@/db/schema'
+import { and, asc, desc, eq, gt, inArray, isNotNull, like, or } from 'drizzle-orm'
+import {
+  creators,
+  entitlements,
+  favorites,
+  orders,
+  products,
+  recipeOpens,
+  recipes,
+  shoppingListItems,
+  uploads,
+  user,
+  verification,
+} from '@/db/schema'
 import { DELETE_LINK_TTL_SECONDS } from '@/lib/config'
 import { db } from '@/lib/db'
 import { closeRecipientAccount } from '@/lib/stripe/connect'
@@ -133,5 +145,112 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   return {
     ok: true,
     account: { email: owner.email, creator: creator ? { id: creator.id, handle: creator.handle } : null },
+  }
+}
+
+/**
+ * Everything stored about a user, for "Download my data" (GDPR Art. 15 and 20; DECISIONS D27).
+ * A creator's sales list only their own side: no buyer email or country.
+ */
+export async function exportUserData(userId: string) {
+  const [account] = await db
+    .select({ email: user.email, name: user.name, locale: user.locale, createdAt: user.createdAt })
+    .from(user)
+    .where(eq(user.id, userId))
+  if (!account) return null
+  const [creator] = await db
+    .select({
+      id: creators.id,
+      handle: creators.handle,
+      displayName: creators.displayName,
+      bio: creators.bio,
+      socials: creators.socials,
+      brandColor: creators.brandColor,
+      country: creators.country,
+      feeBps: creators.feeBps,
+      payoutStatus: creators.payoutStatus,
+      notifyOnSale: creators.notifyOnSale,
+      createdAt: creators.createdAt,
+    })
+    .from(creators)
+    .where(eq(creators.userId, userId))
+
+  const orderFields = {
+    id: orders.id,
+    product: products.title,
+    status: orders.status,
+    currency: orders.currency,
+    amountTotal: orders.amountTotal,
+    amountTax: orders.amountTax,
+    amountRefunded: orders.amountRefunded,
+    createdAt: orders.createdAt,
+    paidAt: orders.paidAt,
+  }
+  const [purchases, access, favourites, opens, shoppingList, ownRecipes, ownProducts, sales] = await Promise.all([
+    db
+      .select({ ...orderFields, country: orders.buyerCountry, withdrawalWaiverAt: orders.withdrawalWaiverAt })
+      .from(orders)
+      .leftJoin(products, eq(products.id, orders.productId))
+      .where(eq(orders.buyerId, userId))
+      .orderBy(asc(orders.createdAt)),
+    db
+      .select({
+        product: products.title,
+        status: entitlements.status,
+        currentPeriodEnd: entitlements.currentPeriodEnd,
+        createdAt: entitlements.createdAt,
+      })
+      .from(entitlements)
+      .innerJoin(products, eq(products.id, entitlements.productId))
+      .where(eq(entitlements.buyerId, userId)),
+    db
+      .select({ recipe: recipes.title, createdAt: favorites.createdAt })
+      .from(favorites)
+      .innerJoin(recipes, eq(recipes.id, favorites.recipeId))
+      .where(eq(favorites.buyerId, userId)),
+    db
+      .select({
+        recipe: recipes.title,
+        firstOpenedAt: recipeOpens.firstOpenedAt,
+        lastOpenedAt: recipeOpens.lastOpenedAt,
+      })
+      .from(recipeOpens)
+      .innerJoin(recipes, eq(recipes.id, recipeOpens.recipeId))
+      .where(eq(recipeOpens.buyerId, userId)),
+    db
+      .select({
+        item: shoppingListItems.item,
+        amount: shoppingListItems.amount,
+        unit: shoppingListItems.unit,
+        checked: shoppingListItems.checked,
+        createdAt: shoppingListItems.createdAt,
+      })
+      .from(shoppingListItems)
+      .where(eq(shoppingListItems.buyerId, userId)),
+    creator ? db.select().from(recipes).where(eq(recipes.creatorId, creator.id)) : [],
+    creator ? db.select().from(products).where(eq(products.creatorId, creator.id)) : [],
+    creator
+      ? db
+          .select({
+            ...orderFields,
+            platformFee: orders.platformFeeAmount,
+            stripeFee: orders.stripeFeeAmount,
+            creatorAmount: orders.creatorAmount,
+            creatorAmountReversed: orders.creatorAmountReversed,
+          })
+          .from(orders)
+          .leftJoin(products, eq(products.id, orders.productId))
+          .where(eq(orders.creatorId, creator.id))
+          .orderBy(desc(orders.createdAt))
+      : [],
+  ])
+  return {
+    account,
+    purchases,
+    access,
+    favourites,
+    recipeOpens: opens,
+    shoppingList,
+    ...(creator ? { creator, recipes: ownRecipes, products: ownProducts, sales } : {}),
   }
 }

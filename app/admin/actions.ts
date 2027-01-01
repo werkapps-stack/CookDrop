@@ -4,9 +4,9 @@ import * as Sentry from '@sentry/nextjs'
 import { refresh, updateTag } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
-import { getRefundableOrder, setCreatorFee, setCreatorStatus } from '@/lib/dal/admin'
+import { closeReport, getRefundableOrder, setCreatorFee, setCreatorStatus } from '@/lib/dal/admin'
 import { requireAdmin } from '@/lib/dal/viewer'
-import { creatorFeeSchema, creatorStatusSchema, refundSchema } from '@/lib/schemas/admin'
+import { closeReportSchema, creatorFeeSchema, creatorStatusSchema, refundSchema } from '@/lib/schemas/admin'
 import { refundCharge } from '@/lib/stripe/refunds'
 
 /**
@@ -51,4 +51,12 @@ export async function updateCreatorFee(_prev: ActionResult | null, formData: For
   if (!(await setCreatorFee(admin, parsed.data.creatorId, parsed.data.feePercent)))
     return { ok: false, error: 'notFound' }
   return { ok: true }
+}
+
+export async function updateReport(formData: FormData): Promise<void> {
+  const admin = await requireAdmin()
+  const parsed = closeReportSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return
+  await closeReport(admin, parsed.data.reportId, parsed.data.status)
+  refresh()
 }

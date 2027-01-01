@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { LegalLinks } from '@/components/legal-links'
 import { Logo } from '@/components/logo'
 import { cn } from '@/lib/utils'
 
@@ -27,6 +28,7 @@ export function SiteFooter({ children }: { children?: ReactNode }) {
           <Logo suffix small />
         </Link>
         {children}
+        <LegalLinks />
       </div>
     </footer>
   )

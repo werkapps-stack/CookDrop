@@ -44,6 +44,8 @@ export const orderStatus = pgEnum('order_status', [
   'disputed',
   'dispute_lost',
 ])
+export const reportReason = pgEnum('report_reason', ['copyright', 'illegal', 'other'])
+export const reportStatus = pgEnum('report_status', ['open', 'resolved', 'dismissed'])
 export const entitlementStatus = pgEnum('entitlement_status', ['active', 'past_due', 'canceled', 'revoked'])
 
 // ── Auth (Better Auth core tables; `user` replaces the spec's `profiles`, DECISIONS D4) ──
@@ -351,6 +353,28 @@ export const recipeOpens = pgTable(
     lastOpenedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.buyerId, t.recipeId] }), index().on(t.recipeId)],
+)
+
+// ── Moderation (M6, DECISIONS D27) ──
+
+/**
+ * "Report this content" notices (EU Digital Services Act, Art. 16): what, where, who reports it.
+ * Not linked to accounts; the page is kept as a path so it survives renames and deletions.
+ */
+export const contentReports = pgTable(
+  'content_reports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    path: text().notNull(),
+    reason: reportReason().notNull(),
+    details: text().notNull(),
+    reporterName: text().notNull(),
+    reporterEmail: text().notNull(),
+    status: reportStatus().notNull().default('open'),
+    createdAt: createdAt(),
+    closedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.status, t.createdAt)],
 )
 
 // ── Infrastructure ──

@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { creators, orders, productRecipes, products, recipeOpens, user } from '@/db/schema'
+import { contentReports, creators, orders, productRecipes, products, recipeOpens, user } from '@/db/schema'
 import { db } from '@/lib/db'
 import type { OrderFilters } from '@/lib/schemas/admin'
 import type { Viewer } from './viewer'
@@ -201,4 +201,38 @@ export async function setCreatorFee(admin: Viewer, creatorId: string, feeBps: nu
     .where(eq(creators.id, creatorId))
     .returning({ id: creators.id })
   return rows.length > 0
+}
+
+// ── Content reports (DECISIONS D27) ──
+
+/** Open reports first, oldest first, so nothing waits forever; then the latest closed ones. */
+export async function listReports(admin: Viewer) {
+  assertAdmin(admin)
+  return db
+    .select()
+    .from(contentReports)
+    .orderBy(
+      sql`${contentReports.status} <> 'open'`,
+      sql`case when ${contentReports.status} = 'open' then ${contentReports.createdAt} end asc`,
+      desc(contentReports.createdAt),
+    )
+    .limit(100)
+}
+
+export async function countOpenReports(admin: Viewer): Promise<number> {
+  assertAdmin(admin)
+  const [row] = await db
+    .select({ count: sql<number>`count(*)`.mapWith(Number) })
+    .from(contentReports)
+    .where(eq(contentReports.status, 'open'))
+  return row?.count ?? 0
+}
+
+/** Marks a report handled (the content was removed or the creator suspended) or dismissed. */
+export async function closeReport(admin: Viewer, reportId: string, status: 'resolved' | 'dismissed') {
+  assertAdmin(admin)
+  await db
+    .update(contentReports)
+    .set({ status, closedAt: new Date() })
+    .where(and(eq(contentReports.id, reportId), eq(contentReports.status, 'open')))
 }

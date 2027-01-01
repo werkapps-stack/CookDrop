@@ -4,8 +4,8 @@ import { useEffect } from 'react'
 import posthog from 'posthog-js'
 
 /**
- * PostHog EU, cookieless (no cookies or storage, so no consent needed).
- * M6 switches to cookieless_mode 'on_reject' together with the cookie banner.
+ * PostHog EU, cookieless (no cookies or storage, so no consent needed and no cookie banner,
+ * DECISIONS D27). Adding anything that stores on the device for analytics needs a banner first.
  * Requires cookieless mode enabled in the PostHog project settings.
  */
 export function Analytics() {

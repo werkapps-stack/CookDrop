@@ -9,10 +9,11 @@ const SECTIONS = [
   { key: 'overview', href: '/admin' },
   { key: 'orders', href: '/admin/orders' },
   { key: 'creators', href: '/admin/creators' },
+  { key: 'reports', href: '/admin/reports' },
 ] as const
 
 const linkStyle =
-  'rounded-md px-1 py-2 text-sm sm:px-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+  'rounded-md px-2 py-3 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
 
 /** Header, section links and the page column. Each page checks `requireAdmin()` itself (D12). */
 export async function AdminShell({
@@ -27,20 +28,19 @@ export async function AdminShell({
   const t = await getTranslations('admin')
   return (
     <>
-      <SiteHeader>
-        <nav aria-label={t('nav')} className="flex sm:gap-1">
-          {SECTIONS.map((s) => (
-            <Link
-              key={s.key}
-              href={s.href}
-              aria-current={s.key === current ? 'page' : undefined}
-              className={cn(linkStyle, s.key === current ? 'font-medium text-foreground' : 'text-muted-foreground')}
-            >
-              {t(`${s.key}.title`)}
-            </Link>
-          ))}
-        </nav>
-      </SiteHeader>
+      <SiteHeader />
+      <nav aria-label={t('nav')} className="mx-auto flex w-full max-w-5xl flex-wrap gap-x-1 border-b px-3">
+        {SECTIONS.map((s) => (
+          <Link
+            key={s.key}
+            href={s.href}
+            aria-current={s.key === current ? 'page' : undefined}
+            className={cn(linkStyle, s.key === current ? 'font-medium text-foreground' : 'text-muted-foreground')}
+          >
+            {t(`${s.key}.title`)}
+          </Link>
+        ))}
+      </nav>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-6 pb-12">
         <h1 className="text-2xl">{title}</h1>
         {children}

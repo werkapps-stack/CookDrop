@@ -127,6 +127,18 @@ Part 1 built and tested automatically (2027-01-01): 359 unit/DB tests (13 webhoo
 
 **Manual run on cookdrop.app:** buy a cookbook (card `4242…`), refund €5 from `/admin`: order "Partly refunded", the transfer in Stripe shows a reversal of the same share, access stays. Refund the rest: "Refunded", access gone. Buy with `4000 0000 0000 0259` (dispute): order "Disputed", admin email, transfer reversed. In Stripe, answer the dispute with evidence text `winning_evidence`: order back to "Paid", a second transfer to the creator. Repeat with `losing_evidence`: "Dispute lost", access gone. Then compare `/admin` "Kept by the platform" with the Stripe balance.
 
+### Part 2: legal and privacy (built 2027-01-01, D27)
+
+- **Legal pages** `/legal/[page]` (imprint, privacy, terms, creator terms), static, texts in messages, details in `LEGAL` (`lib/config.ts`), draft notice until filled. Footer links everywhere; terms linked under the buy button and at onboarding.
+- **Report this content** on storefronts, product and preview pages → `/report` (DSA notice, receipt email, 5/hour per IP) → `/admin/reports` queue. Migration `0008_m6_reports`.
+- **Download my data** on `/account` (`/account/export`, JSON).
+- **No cookie banner** (nothing non-essential is stored); analytics stay cookieless.
+- **Backup restore test** written out in `docs/DEPLOY.md` § 6 (you run it on the server).
+- **Fixed on the way:** the product page's footer sat under the buy bar on phones (the bar is 142 px there); the bottom space now clears it.
+- **Tests:** unit (report paths and validation), DB (reports queue and admin-only, data export scope), E2E (footer legal links, report → admin closes it, data download).
+
+**Needed from you:** fill `LEGAL` (name, address, phone, VAT ID) and have the lawyer review the four texts and the no-banner decision; run the restore test once (DEPLOY § 6).
+
 ## M5 The vault (built; manual acceptance pending)
 
 **Goal:** a buyer opens a bought recipe on their phone, sets servings and Metric/US, adds it to one shopping list that syncs across devices, and cooks from a full-screen step view that keeps the screen on and runs timers. They can find any recipe they own by search and filters, and heart favourites.

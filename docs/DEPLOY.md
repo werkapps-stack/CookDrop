@@ -124,10 +124,19 @@ npm run build
 
 ## 6. Backups
 
-1. Create a Hetzner Object Storage bucket `cookdrop-private` (Germany) and an access key.
-2. **(Ploi UI)** Add it as a backup destination (S3-compatible), then schedule a database backup of `cookdrop_staging` every 6 hours, keeping 14 days.
+1. **(AWS)** Backups need their own place and key, separate from the app's (the app key can only touch `cookdrop/*`): a private bucket in `eu-central-1` (for example `cookdrop-backups`, with versioning on) and an IAM user that can only write to it.
+2. **(Ploi UI)** Add it as a backup destination (S3), then schedule a database backup of `cookdrop_staging` every 6 hours, keeping 14 days.
 3. **(Hetzner)** Enable weekly server backups.
-4. Before go-live (M6): restore a backup into a scratch database and check it.
+4. **Restore test, once before go-live (M6), and after any change to the backup setup.** A backup only counts once it has been restored:
+   ```sh
+   # on the server, as the ploi user: download the newest dump from the bucket (Ploi → Backups → download), then
+   createdb -O cookdrop_owner cookdrop_restore_test
+   gunzip -c cookdrop_staging-*.sql.gz | psql -q -d cookdrop_restore_test   # or pg_restore -d … for a .dump file
+   psql -d cookdrop_restore_test -c "select count(*) from orders;" -c "select count(*) from \"user\";" \
+     -c "select max(created_at) from orders;"
+   dropdb cookdrop_restore_test
+   ```
+   The counts must match the live database (`psql -d cookdrop_staging -c …` with the same queries), and the newest order must be no older than the backup time. Write the date and result in PLAN.md.
 
 ## 7. Scheduled jobs (from M7 on, with creator emails)
 

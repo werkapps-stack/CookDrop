@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
@@ -55,6 +56,15 @@ export function ClaimHandleForm({ domain }: { domain: string }) {
       <Button type="submit" size="lg" disabled={pending}>
         {t('submit')}
       </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        {t.rich('agreeTerms', {
+          terms: (chunks) => (
+            <Link href="/legal/creator-terms" className="underline underline-offset-2">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
     </form>
   )
 }

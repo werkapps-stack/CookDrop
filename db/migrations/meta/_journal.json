@@ -57,6 +57,13 @@
       "when": 1798820880409,
       "tag": "0007_m6_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798822367014,
+      "tag": "0008_m6_reports",
+      "breakpoints": true
     }
   ]
 }

@@ -73,7 +73,12 @@
     "refundTooLarge": "That's more than what's left to refund.",
     "notRefundable": "This order can't be refunded here. Check it in the Stripe Dashboard.",
     "refundFailed": "Stripe didn't accept the refund. Check the order in the Stripe Dashboard.",
-    "feeInvalid": "Enter a fee between 0 and 50 %, like 10 or 12.5."
+    "feeInvalid": "Enter a fee between 0 and 50 %, like 10 or 12.5.",
+    "reportPath": "Enter the address of a storefront, cookbook or recipe page, like /@marie/winter-soups.",
+    "reportReason": "Choose what's wrong.",
+    "reportDetails": "Explain the problem in 10 to 2,000 characters.",
+    "reportName": "Enter your name.",
+    "reportGoodFaith": "Tick the box to confirm."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -115,7 +120,8 @@
     "handleLabel": "Your handle",
     "displayNameLabel": "Your name",
     "displayNameHint": "Shown on your storefront.",
-    "submit": "Claim my link"
+    "submit": "Claim my link",
+    "agreeTerms": "By claiming your link you accept the <terms>terms for creators</terms>."
   },
   "studio": {
     "title": "Your studio",
@@ -162,7 +168,10 @@
     "confirmBody": "Your account and everything in it will be deleted for good.",
     "confirmButton": "Delete my account",
     "deletedTitle": "Your account is deleted",
-    "deletedBody": "Everything is gone. Thanks for cooking with us."
+    "deletedBody": "Everything is gone. Thanks for cooking with us.",
+    "dataTitle": "Your data",
+    "dataBody": "Download everything we store about you as a file.",
+    "dataDownload": "Download my data"
   },
   "library": {
     "title": "Your library",
@@ -228,6 +237,12 @@
       "body": "A buyer's bank opened a dispute. We took the creator's share back while it's open. Answer it in the Stripe Dashboard before the deadline.",
       "button": "Open the order",
       "ignore": "You get this email because you're an admin."
+    },
+    "reportReceived": {
+      "subject": "We received your report ({app})",
+      "preview": "We'll look at it and get back to you",
+      "heading": "We received your report",
+      "body": "Thank you for reporting {url}. We'll review it and tell you what we decided."
     }
   },
   "units": {
@@ -406,7 +421,8 @@
     "openInLibrary": "Open in your library",
     "yourProduct": "This is your cookbook. Buyers see the buy button here.",
     "editInStudio": "Edit in studio",
-    "unavailable": "Not for sale right now. Check back soon."
+    "unavailable": "Not for sale right now. Check back soon.",
+    "agreeTerms": "By buying you accept the <terms>terms</terms> and <privacy>privacy policy</privacy>."
   },
   "recipe": {
     "servings": "{count, plural, one {# serving} other {# servings}}",
@@ -558,7 +574,8 @@
       "kept": "Kept by the platform",
       "keptHint": "Kept by the platform = charged − refunded − Stripe fees − sent to creators. It includes VAT to remit and should match the Stripe balance, before dispute fees.",
       "byStatus": "Orders by status",
-      "disputes": "Open disputes"
+      "disputes": "Open disputes",
+      "openReports": "{count, plural, one {# open report} other {# open reports}}"
     },
     "orders": {
       "title": "Orders",
@@ -616,6 +633,265 @@
       "fee": "Fee (%)",
       "saveFee": "Save fee",
       "feeSaved": "Saved"
+    },
+    "reports": {
+      "title": "Reports",
+      "none": "No reports.",
+      "howTo": "Look at the page. If it breaks the law or someone's rights, ask the creator to remove it or suspend them under Creators. Answer the reporter by email, then close the report.",
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "reasons": {
+        "copyright": "Copyright",
+        "illegal": "Illegal",
+        "other": "Other"
+      },
+      "resolve": "Resolved",
+      "dismiss": "Dismiss"
     }
+  },
+  "legal": {
+    "nav": {
+      "label": "Legal",
+      "imprint": "Imprint",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "creatorTerms": "Creator terms",
+      "report": "Report this content"
+    },
+    "draft": "Draft: these details and texts are still being completed and checked.",
+    "updated": "Last updated: {date}",
+    "imprint": {
+      "title": "Imprint",
+      "sections": [
+        {
+          "h": "Information under § 5 DDG",
+          "p": ["{owner}", "{address}"]
+        },
+        {
+          "h": "Contact",
+          "p": ["Email: {email}", "Phone: {phone}"]
+        },
+        {
+          "h": "VAT ID",
+          "p": ["VAT identification number under § 27a of the German VAT Act (UStG): {vatId}"]
+        },
+        {
+          "h": "Responsible for content under § 18 (2) MStV",
+          "p": ["{owner}, {address}"]
+        },
+        {
+          "h": "Creators' content",
+          "p": [
+            "Storefronts, cookbooks and recipes are created by independent creators, who are responsible for them. To report content that breaks the law or someone's rights, use the \"Report this content\" link on the page or write to {email}."
+          ]
+        },
+        {
+          "h": "Consumer dispute resolution",
+          "p": [
+            "We are not obliged and not willing to take part in dispute resolution proceedings before a consumer arbitration board."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "sections": [
+        {
+          "h": "Who is responsible",
+          "p": ["{app} is run by {owner}, {address} (\"we\"). For anything about your data, write to {email}."]
+        },
+        {
+          "h": "What we collect and why",
+          "p": [
+            "Account: your email address and, if you add it, your name. We use them to log you in with emailed links and to give you access to what you bought (Art. 6 (1) (b) GDPR). When you log in, we store the session with your IP address and browser name to keep your account secure (Art. 6 (1) (f) GDPR).",
+            "Purchases: what you bought, the price, VAT, your country and the payment references. Payments are handled by Stripe; we never see your card or bank details. We need this to sell to you and must keep invoices and order records for tax law (Art. 6 (1) (b) and (c) GDPR).",
+            "Cooking: recipes you open, favourites and your shopping list, so the app works across your devices (Art. 6 (1) (b) GDPR). The number of recipes opened also decides refunds under our terms. Servings and units you choose are stored only on your device.",
+            "Creators: your storefront profile, recipes, photos and sales. Stripe collects the identity and bank details needed for payouts and shares with us only whether payouts are ready.",
+            "Reports: if you report content, your name, email address and message, to handle the notice and answer you (Art. 6 (1) (c) GDPR with the Digital Services Act).",
+            "Technical data: our server keeps short logs, and errors are reported to Sentry with email addresses removed, so we can keep the service running and secure (Art. 6 (1) (f) GDPR). We count visits with PostHog (EU) in cookieless mode: no cookies, no profile of you, only aggregated statistics (Art. 6 (1) (f) GDPR)."
+          ]
+        },
+        {
+          "h": "Cookies and storage on your device",
+          "p": [
+            "We set one cookie: the login session, which the service needs to work. Your servings and unit choices are kept in your browser's storage because you set them. We use no tracking or advertising cookies, so there is nothing to consent to and no cookie banner."
+          ]
+        },
+        {
+          "h": "Who processes data for us",
+          "p": [
+            "Hetzner Online (Germany): the server and database. Ploi (Netherlands): server management. Amazon Web Services (Frankfurt, Germany): photo storage. Namecheap Private Email: sending our emails. Stripe (Ireland and USA): payments, VAT and payouts to creators. Sentry (USA): error reports. PostHog (EU): cookieless statistics. Anthropic (USA): only when a creator uses the AI recipe import, the text that creator pastes; never buyer data.",
+            "Each works under a data processing agreement. Where data leaves the EU, it is protected by the EU–US Data Privacy Framework or the EU Standard Contractual Clauses."
+          ]
+        },
+        {
+          "h": "How long we keep it",
+          "p": [
+            "Your account data until you delete your account. Orders and invoices for 10 years, as German tax law requires (§ 147 AO, § 257 HGB); when you delete your account they are no longer linked to you. Login links for 24 hours, sessions for up to 60 days, server logs and backups for 14 days, reports for 3 years after they are closed."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "p": [
+            "You can ask for access to your data, correction, deletion, restriction and a copy to take elsewhere, and you can object to processing based on our legitimate interests. On your account page you can download your data and delete your account yourself at any time.",
+            "You can also complain to a data protection authority, for example the one where you live."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms for buyers",
+      "sections": [
+        {
+          "h": "Who you buy from",
+          "p": [
+            "These terms apply when you buy on {app}, run by {owner}, {address}. You buy from us, in our name; the recipes are written by independent creators, who are responsible for their content."
+          ]
+        },
+        {
+          "h": "Prices and payment",
+          "p": [
+            "Prices include VAT. You pay through Stripe; Stripe emails your receipt and invoice. The contract is made when your payment is confirmed, and you get access right away."
+          ]
+        },
+        {
+          "h": "Your right of withdrawal",
+          "p": [
+            "If you are a consumer in the EU, you normally have 14 days to withdraw from a purchase. For digital content this right ends once access starts, if you expressly agreed to immediate access and confirmed that you lose the right of withdrawal. Before every purchase we ask you to tick a box to agree and confirm this, and we record when you did.",
+            "If you did not agree, you can withdraw within 14 days of the purchase without giving a reason, by writing to {email} (for example: \"I withdraw from my purchase of [cookbook] on [date]\"). We then refund you within 14 days, using the same payment method."
+          ]
+        },
+        {
+          "h": "What you may do with the recipes",
+          "p": [
+            "You get a personal licence to use the recipes you bought for your own cooking, on all your devices. You may not share your account or files, resell, publish or hand on the recipes, or copy them in bulk, including for training AI."
+          ]
+        },
+        {
+          "h": "Subscriptions",
+          "p": [
+            "A vault subscription renews at the price and interval shown when you subscribed, until you cancel. You can cancel at any time from your account page with one click; you keep access until the end of the period you paid for. If a renewal payment fails, we try again for a few days and then end the subscription."
+          ]
+        },
+        {
+          "h": "Refunds",
+          "p": [
+            "Besides your legal rights, we refund a purchase on request within 14 days if you opened fewer than 3 of its recipes. Write to {email}. A refund, or a payment you dispute with your bank, ends access to what you bought."
+          ]
+        },
+        {
+          "h": "Changes and availability",
+          "p": [
+            "Creators may improve their recipes over time. If we have to remove a cookbook, for example because it broke someone's rights, your access may end; write to us and we will find a fair solution as the law requires."
+          ]
+        },
+        {
+          "h": "Food and allergies",
+          "p": [
+            "Recipes are the creators' suggestions. Check ingredients for allergies and intolerances yourself and follow usual food safety."
+          ]
+        },
+        {
+          "h": "Liability",
+          "p": [
+            "We are fully liable for intent and gross negligence, for injury to life, body or health, and under the Product Liability Act. For slight negligence we are liable only for breaching an essential contractual duty, limited to the damage typical and foreseeable for this kind of contract."
+          ]
+        },
+        {
+          "h": "Final provisions",
+          "p": [
+            "German law applies; if you are a consumer, the mandatory consumer protection of the country where you live still applies. We may update these terms for future purchases; we tell you about changes that affect your subscription by email in advance."
+          ]
+        }
+      ]
+    },
+    "creatorTerms": {
+      "title": "Terms for creators",
+      "sections": [
+        {
+          "h": "Scope",
+          "p": [
+            "These terms apply when you sell recipes on {app}, run by {owner}, {address}. You must be at least 18 and get paid in a country we support."
+          ]
+        },
+        {
+          "h": "How selling works",
+          "p": [
+            "Buyers buy from us, in our name. We collect the price and the VAT, pay the VAT to the tax office and send you your share of each sale."
+          ]
+        },
+        {
+          "h": "Your share",
+          "p": [
+            "Your share is the price without VAT, minus our platform fee (10 % unless agreed otherwise; your studio shows your rate), minus Stripe's processing fee for that payment. Example: a €19 cookbook sold in Germany includes €3.03 VAT; of the €15.97 left, the fee is €1.60 and Stripe's fee about €0.50, so you get about €13.87. A new fee rate applies only to sales after we tell you."
+          ]
+        },
+        {
+          "h": "Payouts through Stripe",
+          "p": [
+            "Payouts go through Stripe, which verifies your identity and bank account. By setting up payouts you accept the Stripe Connected Account Agreement (stripe.com/connect-account/legal), which includes the Stripe Services Agreement. Stripe pays your share to your bank on its schedule."
+          ]
+        },
+        {
+          "h": "Refunds and disputes",
+          "p": [
+            "If a buyer gets money back, by a refund or a bank dispute, we take back the same part of your share. If we win a dispute, you get it again. We carry Stripe's fees for refunds and disputes."
+          ]
+        },
+        {
+          "h": "Your content",
+          "p": [
+            "Your recipes, photos and texts stay yours. You allow us, for as long as they are on {app} and for buyers who bought them, to store, show, format, preview, sell and deliver them (including as PDFs), and to show parts of them to promote your storefront.",
+            "You confirm that you have all the rights to what you upload, that it breaks no law and no one's rights, and that ingredient information is accurate as far as you know. You are responsible for your content."
+          ]
+        },
+        {
+          "h": "Reports, removal and suspension",
+          "p": [
+            "When we receive a report, or find content that breaks the law or these terms, we may remove it or suspend your storefront. We tell you why by email, and you can reply to ask us to look again. Buyers keep what they already bought where the law allows."
+          ]
+        },
+        {
+          "h": "Taxes and reporting",
+          "p": [
+            "You are responsible for the taxes on your share. EU law (DAC7) requires us to report sellers' identity and earnings to the tax office each year; the details come from your payout setup."
+          ]
+        },
+        {
+          "h": "Ending",
+          "p": [
+            "You can delete your account at any time; your storefront then goes offline and your subscribers' subscriptions end. We may end this agreement with 30 days' notice, or at once for a serious breach."
+          ]
+        },
+        {
+          "h": "Liability and law",
+          "p": ["Our liability is the same as in the terms for buyers. German law applies."]
+        }
+      ]
+    }
+  },
+  "report": {
+    "title": "Report this content",
+    "subtitle": "Tell us about a storefront, cookbook or recipe that breaks the law or someone's rights, such as copied recipes or photos.",
+    "page": "Page",
+    "pageHint": "The address on {domain}, like /@marie/winter-soups",
+    "reason": "What's wrong",
+    "choose": "Choose one",
+    "reasons": {
+      "copyright": "It copies my (or my client's) recipes or photos",
+      "illegal": "It's illegal for another reason",
+      "other": "Something else"
+    },
+    "details": "Explain",
+    "detailsHint": "What exactly is the problem, and why? For copyright: what is yours and where it was published first.",
+    "name": "Your name",
+    "email": "Your email",
+    "goodFaith": "I believe in good faith that what I report is accurate and complete.",
+    "send": "Send report",
+    "sending": "Sending…",
+    "sent": "Thank you. We've received your report and emailed you a confirmation. We'll look at it and get back to you."
   }
 }

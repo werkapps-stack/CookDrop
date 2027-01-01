@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { LegalLinks } from '@/components/legal-links'
 import { Clock, FileDown, Smartphone, UtensilsCrossed } from 'lucide-react'
 import { RecipeCard } from '@/components/recipe/recipe-card'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
@@ -65,7 +66,8 @@ async function Product({ params }: Pick<Props, 'params'>) {
 
   return (
     <Brand color={creator.brandColor}>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 pb-32">
+      {/* Bottom space clears the fixed buy bar (about 142 px on phones) so the footer links stay tappable. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 pb-[calc(11rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-col gap-4">
           <RecipePhoto
             path={product.coverPath}
@@ -128,6 +130,10 @@ async function Product({ params }: Pick<Props, 'params'>) {
             ))}
           </div>
         </section>
+
+        <footer className="border-t px-4 pt-6">
+          <LegalLinks reportPath={`${base}/${product.slug}`} />
+        </footer>
       </main>
 
       <Suspense fallback={<BuyBarSkeleton cta={cta} />}>

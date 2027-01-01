@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { contentPath, reportSchema } from '@/lib/schemas/report'
 import { loginSchema } from '@/lib/schemas/auth'
 import { claimHandleSchema, handleSchema } from '@/lib/schemas/creator'
 
@@ -40,5 +41,47 @@ describe('loginSchema', () => {
 
   it('rejects an invalid email', () => {
     expect(loginSchema.safeParse({ email: 'not-an-email' }).error?.issues[0]?.message).toBe('emailInvalid')
+  })
+})
+
+describe('report this content (D27)', () => {
+  it.each([
+    ['/@marie', '/@marie'],
+    ['/@marie/winter-soups', '/@marie/winter-soups'],
+    ['/@marie/winter-soups/r/leek-soup', '/@marie/winter-soups/r/leek-soup'],
+    ['https://cookdrop.app/@Marie/Winter-Soups/?utm=x#top', '/@marie/winter-soups'],
+    ['cookdrop.app/@marie', null], // no scheme: read as a relative path, not ours
+    ['/library/123', null],
+    ['/@marie/soups/r/x/extra', null],
+    ['/@a', null],
+    ['javascript:alert(1)', null],
+    ['/@marie/../admin', null],
+  ])('%s → %s', (input, expected) => {
+    expect(contentPath(input)).toBe(expected)
+  })
+
+  const valid = {
+    path: '/@marie/winter-soups',
+    reason: 'copyright',
+    details: 'These are my photos from my blog, posted in 2024.',
+    name: 'Jo Example',
+    email: 'JO@example.com ',
+    goodFaith: 'on',
+  }
+  it('accepts a complete notice and normalises the email', () => {
+    expect(reportSchema.parse(valid)).toMatchObject({ path: '/@marie/winter-soups', email: 'jo@example.com' })
+  })
+
+  it.each([
+    ['path', '/studio', 'reportPath'],
+    ['reason', 'spam', 'reportReason'],
+    ['details', 'short', 'reportDetails'],
+    ['name', 'J', 'reportName'],
+    ['email', 'nope', 'emailInvalid'],
+    ['goodFaith', undefined, 'reportGoodFaith'],
+  ])('rejects a bad %s', (field, value, message) => {
+    const result = reportSchema.safeParse({ ...valid, [field]: value })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((i) => i.message)).toContain(message)
   })
 })

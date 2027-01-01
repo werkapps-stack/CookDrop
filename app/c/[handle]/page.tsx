@@ -8,6 +8,7 @@ import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { CreatorHeader } from '@/components/storefront/creator-header'
 import { ProductCard } from '@/components/storefront/product-card'
 import { assetUrl } from '@/lib/assets'
+import { LegalLinks } from '@/components/legal-links'
 import { Logo } from '@/components/logo'
 import { APP_NAME } from '@/lib/config'
 import { decodeParam, storefrontData } from '../data'
@@ -77,7 +78,7 @@ async function Storefront({ params }: Pick<PageProps<'/c/[handle]'>, 'params'>) 
           </section>
         )}
       </main>
-      <footer className="border-t px-4 py-6 text-center text-sm text-muted-foreground">
+      <footer className="flex flex-col items-center gap-3 border-t px-4 py-6 text-center text-sm text-muted-foreground">
         <Link
           href="/"
           aria-label={t('madeWith', { app: APP_NAME })}
@@ -86,6 +87,7 @@ async function Storefront({ params }: Pick<PageProps<'/c/[handle]'>, 'params'>) 
           {t('madeWithLabel')}
           <Logo small className="text-[18px] text-foreground" />
         </Link>
+        <LegalLinks reportPath={`/@${creator.handle}`} />
       </footer>
     </Brand>
   )

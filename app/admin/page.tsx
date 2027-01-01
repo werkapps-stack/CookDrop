@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { PageSkeleton } from '@/components/page-shell'
-import { getRevenue, listOrders } from '@/lib/dal/admin'
+import { countOpenReports, getRevenue, listOrders } from '@/lib/dal/admin'
 import { requireAdmin } from '@/lib/dal/viewer'
 import { formatPrice } from '@/lib/format'
 import { AdminShell, OrderList, StatusBadge } from './admin-shell'
@@ -25,13 +25,22 @@ const MONEY_ROWS = ['gross', 'refunded', 'tax', 'stripeFees', 'platformFees', 'c
 /** Platform revenue per currency, orders by status, and open disputes. */
 async function Overview() {
   const admin = await requireAdmin()
-  const [{ money, statuses }, disputes, t] = await Promise.all([
+  const [{ money, statuses }, disputes, openReports, t] = await Promise.all([
     getRevenue(admin),
     listOrders(admin, { status: 'disputed' }),
+    countOpenReports(admin),
     getTranslations('admin.overview'),
   ])
   return (
     <AdminShell current="overview" title={t('title')}>
+      {openReports > 0 && (
+        <Link
+          href="/admin/reports"
+          className="self-start rounded-full bg-destructive/10 px-3 py-1.5 text-sm font-medium text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          {t('openReports', { count: openReports })}
+        </Link>
+      )}
       <section aria-labelledby="revenue" className="flex flex-col gap-3">
         <h2 id="revenue" className="text-xl">
           {t('revenue')}

@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { LegalLinks } from '@/components/legal-links'
 import { ArrowLeft } from 'lucide-react'
 import { RecipeTeaser } from '@/components/recipe/recipe-teaser'
 import { RecipeView } from '@/components/recipe/recipe-view'
@@ -48,7 +49,7 @@ export default function RecipePage({ params }: Props) {
 }
 
 async function RecipeContent({ params }: Pick<Props, 'params'>) {
-  const { handle, product } = await params
+  const { handle, product, recipe } = await params
   const data = await load(params)
   if (!data) notFound()
   const [t, tStorefront, locale] = await Promise.all([
@@ -84,6 +85,9 @@ async function RecipeContent({ params }: Pick<Props, 'params'>) {
             cta={unlockLabel(data.teaser!.product, locale, t, tStorefront)}
           />
         )}
+        <footer className="mt-6 border-t pt-6">
+          <LegalLinks reportPath={`${productHref}/r/${decodeParam(recipe)}`} />
+        </footer>
       </main>
     </Brand>
   )
