@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PageSkeleton } from '@/components/page-shell'
-import { RecipeCard } from '@/components/recipe/recipe-card'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
 import { Brand } from '@/components/storefront/brand'
-import { getLibraryProduct } from '@/lib/dal/library'
+import { RecipeGrid } from '@/components/vault/recipe-grid'
+import { RecipeSearch } from '@/components/vault/recipe-search'
+import { getLibraryProduct, searchRecipes } from '@/lib/dal/library'
 import { requireViewer } from '@/lib/dal/viewer'
+import { parseSearchFilters } from '@/lib/schemas/search'
 import { LibraryHeader } from '../header'
 
 type Props = PageProps<'/library/[productId]'>
@@ -17,28 +19,30 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('library'))('title'), robots: { index: false } }
 }
 
-export default function LibraryProductPage({ params }: Props) {
+export default function LibraryProductPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <LibraryProduct params={params} />
+      <LibraryProduct params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
-/** One owned cookbook: its recipes, each opening in full. */
-async function LibraryProduct({ params }: Pick<Props, 'params'>) {
+/** One owned cookbook: search, filters and its recipes, each opening in full. */
+async function LibraryProduct({ params, searchParams }: Props) {
   const { productId } = await params
   const viewer = await requireViewer(`/library/${encodeURIComponent(productId)}`)
-  const data = z.uuid().safeParse(productId).success ? await getLibraryProduct(viewer.id, productId) : null
-  if (!data) notFound()
-  const t = await getTranslations()
-  const { product, recipes } = data
+  const product = z.uuid().safeParse(productId).success ? await getLibraryProduct(viewer.id, productId) : null
+  if (!product) notFound()
+  const [found, t] = await Promise.all([
+    searchRecipes(viewer.id, parseSearchFilters(await searchParams), product.id),
+    getTranslations(),
+  ])
 
   return (
     <>
       <LibraryHeader />
       <Brand color={product.brandColor}>
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pb-12 sm:px-4 sm:pt-6">
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pb-24 sm:px-4 sm:pt-6 md:pb-12">
           <header className="flex flex-col gap-3">
             <RecipePhoto
               path={product.coverPath}
@@ -53,13 +57,10 @@ async function LibraryProduct({ params }: Pick<Props, 'params'>) {
               <p className="text-sm text-muted-foreground">{t('product.by', { name: product.creatorName })}</p>
             </div>
           </header>
-          <ul className="grid grid-cols-2 gap-4 px-4 sm:grid-cols-3 sm:px-0">
-            {recipes.map((r) => (
-              <li key={r.id}>
-                <RecipeCard recipe={r} href={`/r/${r.id}`} />
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-6 px-4 sm:px-0">
+            {found.total > 1 && <RecipeSearch diets={found.diets} tags={found.tags} />}
+            <RecipeGrid recipes={found.results} />
+          </div>
         </main>
       </Brand>
     </>

@@ -44,6 +44,7 @@ export function parseAmount(text: string): number | null {
 }
 
 const NICE_FRACTIONS: [number, string][] = [
+  [1 / 8, '⅛'],
   [1 / 4, '¼'],
   [1 / 3, '⅓'],
   [1 / 2, '½'],
@@ -51,7 +52,7 @@ const NICE_FRACTIONS: [number, string][] = [
   [3 / 4, '¾'],
 ]
 
-/** Readable amount: 1.5 → "1½", 0.333 → "⅓", 2.25 → "2¼", 0.2 → "0.2". */
+/** Readable amount: 1.5 → "1½", 0.333 → "⅓", 2.25 → "2¼", 0.125 → "⅛", 0.2 → "0.2". */
 export function formatAmount(value: number | null): string {
   if (value === null) return ''
   const whole = Math.floor(value)

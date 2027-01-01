@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { PageSkeleton } from '@/components/page-shell'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
-import { listLibrary } from '@/lib/dal/library'
+import { RecipeRow } from '@/components/vault/recipe-grid'
+import { listFavorites, listLibrary, listRecentlyOpened } from '@/lib/dal/library'
 import { requireViewer } from '@/lib/dal/viewer'
 import { LibraryHeader } from './header'
 
@@ -20,15 +21,22 @@ export default function LibraryPage() {
   )
 }
 
-/** Every cookbook the buyer owns, newest first. */
+/** Spec: "Recently cooked", "Favourites", then every cookbook the buyer owns, newest first. */
 async function Library() {
   const viewer = await requireViewer('/library')
-  const [items, t] = await Promise.all([listLibrary(viewer.id), getTranslations('library')])
+  const [items, recent, favourites, t] = await Promise.all([
+    listLibrary(viewer.id),
+    listRecentlyOpened(viewer.id),
+    listFavorites(viewer.id),
+    getTranslations('library'),
+  ])
   return (
     <>
       <LibraryHeader />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-12">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 md:pb-12">
         <h1 className="text-2xl">{t('title')}</h1>
+        <RecipeRow title={t('recent')} recipes={recent} />
+        <RecipeRow title={t('favourites')} recipes={favourites} />
         {items.length === 0 ? (
           <section className="rounded-xl bg-card p-8 text-center shadow-card">
             <h2 className="text-xl">{t('emptyTitle')}</h2>

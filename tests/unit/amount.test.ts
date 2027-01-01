@@ -34,7 +34,7 @@ describe('formatAmount', () => {
     [2.25, '2¼'],
     [0.6667, '⅔'],
     [0.2, '0.2'],
-    [1.125, '1.13'],
+    [1.125, '1⅛'],
   ])('%j → %j', (value, text) => {
     expect(formatAmount(value)).toBe(text)
   })

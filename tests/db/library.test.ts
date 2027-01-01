@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { entitlements, products, user } from '@/db/schema'
-import { getLibraryProduct, getRecipeForUser, hasEntitlement, listLibrary } from '@/lib/dal/library'
+import { getLibraryProduct, getRecipeForUser, hasEntitlement, listLibrary, searchRecipes } from '@/lib/dal/library'
 import { db } from '@/lib/db'
 import { makeCreator, makeProduct, makeRecipe } from '../helpers/factories'
 
@@ -58,6 +58,6 @@ describe('buyer access', () => {
     const { owner, product, recipe } = await setup()
     await db.update(products).set({ status: 'archived' }).where(eq(products.id, product.id))
     expect(await listLibrary(owner)).toEqual([expect.objectContaining({ id: product.id, recipeCount: 1 })])
-    expect((await getLibraryProduct(owner, product.id))?.recipes.map((r) => r.id)).toEqual([recipe.id])
+    expect((await searchRecipes(owner, {}, product.id)).results.map((r) => r.id)).toEqual([recipe.id])
   })
 })

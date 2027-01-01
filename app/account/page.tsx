@@ -1,7 +1,8 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { getFormatter, getTranslations } from 'next-intl/server'
-import { PageSkeleton, SiteHeader } from '@/components/page-shell'
+import { LibraryHeader } from '@/app/library/header'
+import { PageSkeleton } from '@/components/page-shell'
 import { SignOutButton } from '@/components/sign-out-button'
 import { APP_DOMAIN } from '@/lib/config'
 import { getOwnCreator } from '@/lib/dal/creators'
@@ -32,10 +33,10 @@ async function Account() {
   ])
   return (
     <>
-      <SiteHeader>
+      <LibraryHeader>
         <SignOutButton />
-      </SiteHeader>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-12">
+      </LibraryHeader>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 md:pb-12">
         <header className="flex flex-col gap-2">
           <h1 className="text-2xl">{t('title')}</h1>
           <p className="text-muted-foreground">{t('signedInAs', { email: viewer.email })}</p>

@@ -66,7 +66,8 @@
     "ownProduct": "This is your own cookbook.",
     "checkoutFailed": "Checkout couldn't open. Please try again in a moment.",
     "signinExpired": "This sign-in has already been used or has expired. Use the link we emailed you.",
-    "portalFailed": "We couldn't open your subscription settings. Try again in a minute."
+    "portalFailed": "We couldn't open your subscription settings. Try again in a minute.",
+    "listFull": "Your shopping list is full. Clear checked items and try again."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -163,7 +164,9 @@
     "emptyBody": "When you buy a cookbook, it shows up here.",
     "nav": "Library",
     "byCount": "by {name} · {count, plural, one {# recipe} other {# recipes}}",
-    "back": "Back to your library"
+    "back": "Back to your library",
+    "recent": "Recently cooked",
+    "favourites": "Favourites"
   },
   "email": {
     "magicLink": {
@@ -451,5 +454,69 @@
     "unknownTitle": "We couldn't find this payment",
     "unknownBody": "The link looks incomplete. If you paid, check your email for your cookbook.",
     "home": "Go to the homepage"
+  },
+  "buyerNav": {
+    "label": "Your recipes",
+    "library": "Library",
+    "search": "Search",
+    "shoppingList": "Shopping list",
+    "account": "Account"
+  },
+  "vault": {
+    "servings": "Servings",
+    "servingsCount": "{count, plural, one {# serving} other {# servings}}",
+    "fewer": "Fewer servings",
+    "more": "More servings",
+    "units": "Units",
+    "metric": "Metric",
+    "us": "US",
+    "addToList": "Add to shopping list",
+    "added": "Added to your shopping list.",
+    "viewList": "View list",
+    "favorite": "Favourite",
+    "startCooking": "Start cooking"
+  },
+  "cook": {
+    "close": "Close cook mode",
+    "stepOf": "{n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "youNeed": "Ingredients for this step",
+    "startTimer": "Start timer · {time}",
+    "timerLabel": "Step {n}",
+    "timers": "Timers",
+    "timerDone": "Done!",
+    "dismiss": "Dismiss timer for {label}",
+    "wakeUnsupported": "This browser can't keep your screen on. Set auto-lock to Never while you cook.",
+    "noSteps": "This recipe has no steps yet."
+  },
+  "shoppingList": {
+    "title": "Shopping list",
+    "emptyTitle": "Your list is empty",
+    "emptyBody": "Open a recipe and tap \"Add to shopping list\". Everything adds up here, grouped by aisle.",
+    "emptyAction": "Go to your library",
+    "share": "Copy list",
+    "copied": "Copied. Paste it anywhere.",
+    "clearChecked": "Clear checked",
+    "aisles": {
+      "produce": "Fruit and vegetables",
+      "dairy": "Dairy and eggs",
+      "meat": "Meat and fish",
+      "pantry": "Pantry",
+      "spices": "Spices",
+      "other": "Other"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "label": "Search your recipes",
+    "placeholder": "Recipe, ingredient or tag",
+    "under": "Under {minutes} min",
+    "sort": "Sort",
+    "newest": "Newest",
+    "quickest": "Quickest",
+    "noResults": "No recipes match. Try fewer filters.",
+    "nothingOwned": "Recipes from cookbooks you buy show up here."
   }
 }

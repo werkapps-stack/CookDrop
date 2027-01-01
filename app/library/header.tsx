@@ -1,19 +1,16 @@
-import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
 import { SiteHeader } from '@/components/page-shell'
-import { buttonVariants } from '@/components/ui/button'
+import { BuyerNav } from './buyer-nav'
 
-/** Header of every buyer page: library, one cookbook, a recipe. Log out lives on the account page, so it fits a phone. */
-export async function LibraryHeader() {
-  const t = await getTranslations()
+/**
+ * Header of every buyer page. The nav (spec: Library, Search, Shopping list, Account) is a bottom
+ * bar on phones and sits in the header from 768 px; pages leave room for it with `pb-24 md:pb-12`.
+ */
+export function LibraryHeader({ children }: { children?: ReactNode }) {
   return (
     <SiteHeader>
-      <Link href="/library" className={buttonVariants({ variant: 'ghost' })}>
-        {t('library.nav')}
-      </Link>
-      <Link href="/account" className={buttonVariants({ variant: 'ghost' })}>
-        {t('common.account')}
-      </Link>
+      <BuyerNav />
+      {children}
     </SiteHeader>
   )
 }

@@ -19,3 +19,12 @@ export function formatDuration(minutes: number, t: DurationT): string {
   if (h === 0) return t('minutes', { n: m })
   return m === 0 ? t('hours', { h }) : t('hoursMinutes', { h, m })
 }
+
+/** Countdown display: 95 → "1:35", 3725 → "1:02:05". */
+export function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds))
+  const h = Math.floor(s / 3600)
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}

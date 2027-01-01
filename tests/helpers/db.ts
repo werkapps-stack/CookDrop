@@ -50,10 +50,16 @@ export async function seedPurchase({ subscription = false } = {}) {
       insert into creators (user_id, handle, display_name, payout_status, stripe_account_id)
       values (${creatorUser!.id}, ${handle}, 'Seeded Cook', 'ready', ${`acct_e2e${id}`}) returning id`
     const [recipe] = await sql`
-      insert into recipes (creator_id, title, slug, is_published, ingredients, steps)
-      values (${creator!.id}, 'Bought stew', 'bought-stew', true,
-        ${sql.json([{ group: null, amount: 3, unit: null, item: 'paid-for carrots', note: '' }])},
-        ${sql.json([{ text: 'Simmer for an hour.', timer_seconds: null }])}) returning id`
+      insert into recipes (creator_id, title, slug, is_published, servings, ingredients, steps)
+      values (${creator!.id}, 'Bought stew', 'bought-stew', true, 2,
+        ${sql.json([
+          { group: null, amount: 3, unit: '', item: 'paid-for carrots', note: '' },
+          { group: null, amount: 200, unit: 'g', item: 'red lentils', note: '' },
+        ])},
+        ${sql.json([
+          { text: 'Chop the carrots.', timer_seconds: null },
+          { text: 'Simmer the lentils for 20 minutes.', timer_seconds: 1200 },
+        ])}) returning id`
     // A subscription seeds "Soup Club" (€5 / month) with its first paid invoice instead.
     const [product] = subscription
       ? await sql`

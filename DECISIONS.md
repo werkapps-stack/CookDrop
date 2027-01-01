@@ -211,6 +211,18 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Deleting an account cancels subscriptions first**: the user's own, and for a creator every subscription to their vaults (their products are deleted with them). If Stripe refuses, nothing is deleted. No refund for the unused part of the period yet (open item).
 - **Test clock check:** the exact calls were run against the CookDrop sandbox on 2026-12-31. A subscription renewed on a test clock gives a second paid invoice that reads as a renewal with the next period end, its own charge and fee. The portal opens.
 
+## D25 The vault (M5, 2027-01-01)
+
+- **Recipe math is pure and in one place:** `lib/recipes/units.ts` (unit spellings, Metric ↔ US, adding quantities), `scale.ts` (scaling, the spec's display rounding), `shopping.ts` (merging, aisles), `step-ingredients.ts` (cook mode). Volume and weight never convert into each other; spoons, pinches and pieces stay as written.
+- **Units as written until the buyer picks:** a recipe shows the creator's units; choosing Metric or US converts what belongs to the other system. Servings and the choice are remembered per recipe in local storage (in memory where storage is blocked), so cook mode uses the same scale.
+- **The shopping list is built on the server** from the recipe id, servings and system; the browser never sends ingredients. Adding merges into unchecked rows with the same name and compatible units, under a per-buyer lock so two taps can't duplicate rows. Amounts are stored unrounded and rounded when shown; aisles are worked out when shown (English keywords for now). At most 300 rows.
+- **Recipe opens: one row per buyer and recipe** (first and last open), written after the response. The creator reading their own recipe isn't counted.
+- **Search builds the text vector in the query** (title, ingredient names, tags; `simple` dictionary, prefix matching, plurals folded) instead of a stored column: a stored one needs an immutable wrapper function, and the query is already limited to one buyer's recipes. Revisit with an index if a buyer ever owns thousands of recipes. Filters and query live in the URL.
+- **Search and favourites show bought recipes only;** creators reach their own drafts from the studio. The recipe page, cook mode and the shopping list also open the creator's own recipes.
+- **Cook mode** keeps the screen awake with the Wake Lock API (asked again when the tab comes back) and says so when the browser can't. Timers store an end time, so a locked phone doesn't stop them; the alarm is vibration plus a generated tone, with audio unlocked by the tap that started the timer.
+- **Buyer bottom nav** (Library, Search, Shopping list, Account) in the buyer header: a bottom bar on phones, inline from 768 px.
+- **Later:** offline recipes (M8 service worker), dark mode (M8), German aisle keywords (M8).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

@@ -77,7 +77,49 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
 
-## Current milestone: M4 Checkout, tax, transfers and access
+## Current milestone: M5 The vault
+
+**Goal:** a buyer opens a bought recipe on their phone, sets servings and Metric/US, adds it to one shopping list that syncs across devices, and cooks from a full-screen step view that keeps the screen on and runs timers. They can find any recipe they own by search and filters, and heart favourites.
+
+### Decisions for this milestone (logged as D25 in DECISIONS.md)
+
+- **Pure recipe math** in `lib/recipes`: `scale.ts` (factor, display rounding per spec), `units.ts` (Metric ↔ US, volume↔volume and weight↔weight only; spoons, pinches and pieces stay), `shopping.ts` (normalised names, merging compatible units, aisle by keyword), `step-ingredients.ts` (which ingredients a step mentions, for cook mode). No DB, no React.
+- **Display system:** a recipe opens in the system it's written in; the toggle converts only what belongs to the other system. Servings and system are remembered per recipe in local storage (spec); the shopping list uses the last system chosen.
+- **The server never trusts ingredients from the browser:** "Add to shopping list" sends the recipe id, servings and system; the server checks access, re-reads the recipe, scales and merges.
+- **Shopping list on the server** (`shopping_list_items`, as spec). Adding merges into unchecked items with the same name and a compatible unit (200 g + 0.5 kg flour = 700 g); identical units stay as written (2 tbsp + 1 tbsp = 3 tbsp). Aisles are computed when shown, not stored. Share copies plain text.
+- **Recipe opens:** one row per buyer and recipe with first and last open (instead of a row per view), written after the response with `after()`. First open serves the M6 refund rule ("fewer than 3 recipes opened"), last open gives "Recently cooked", counting buyers gives M7's top recipes. The creator viewing their own recipe isn't counted.
+- **Search:** Postgres full-text search over title, ingredient items and tags (`simple` dictionary so any language works), the vector built in the query because the scope is one buyer's recipes; prefix matching so results update while typing. One DAL function `searchRecipes(userId, filters)` always limited to what the buyer can open, used by `/search` (everything owned) and `/library/[productId]` (one cookbook). Filters and query live in the URL (debounced 200 ms, shareable, server-rendered).
+- **Cook mode** `/r/[id]/cook`: a client screen, one step per view, swipe or buttons, "3 of 9", text ≥ 22 px, the step's ingredients at the chosen scale above it. Screen Wake Lock, re-acquired when the tab returns, with a message where unsupported. Timers keep an end time (so they survive a locked phone), several at once in a bar, vibration plus a short generated tone when done.
+- **Buyer bottom nav** (spec): Library, Search, Shopping list, Account, fixed at the bottom on phones (safe area), in the header from 768 px.
+- **Later, not M5:** offline recipes (M8 service worker), dark mode for buyer pages and cook mode (M8 polish), PDF (M8).
+
+### Files
+
+- **DB:** migration `0006_m5_vault`: `shopping_list_items`, `favorites`, `recipe_opens` (buyer + recipe, first/last opened). All cascade with the user; deletion (D21) needs no change.
+- **Pure:** `lib/recipes/scale.ts`, `units.ts`, `shopping.ts`, `step-ingredients.ts`.
+- **DAL:** `lib/dal/library.ts` gains one `canOpen` rule, `searchRecipes`, favourites, recently opened, `recordOpen`; `lib/dal/shopping-list.ts`.
+- **Actions:** `app/actions/vault.ts` (toggle favourite, add to list, toggle item, clear checked).
+- **Pages:** `/r/[id]` (scaler, units, ingredient checkboxes, add to list, heart, Start cooking), `/r/[id]/cook`, `/shopping-list`, `/search`, `/library` adds "Recently cooked" and "Favourites", `/library/[productId]` adds search, filter chips and sort.
+- **Components:** `components/recipe/recipe-view.tsx` split into parts shared by the preview and the vault; `components/vault/` (vault recipe, stepper and unit toggle, cook mode with timers, shopping list, search, grids); `app/library/buyer-nav.tsx`.
+
+### Tests
+
+- **Unit (≥ 30 cases, acceptance):** scaling and rounding (fractions for cups and spoons, whole grams above 10 g, one decimal below, pieces to the nearest ½, null amounts), unit conversion both ways and the never-weight↔volume rule, merging (the spec's flour example, incompatible units stay separate), aisles, step ingredients.
+- **DB:** search only returns recipes the buyer can open (other buyer, lapsed subscription, unpublished); adding to the list checks access and merges; favourites and opens need access; owner opens aren't recorded.
+- **E2E (both profiles):** the timed path from the storefront link to cook mode of a bought recipe in under 2 minutes; scaler changes amounts and survives a reload; add to list → shopping list → check off → clear checked; search finds a recipe by an ingredient.
+- **Manual:** cook mode keeps the screen on in iPhone Safari and Android Chrome (acceptance).
+
+### Acceptance (from spec)
+
+- [x] Unit tests cover scaling, rounding, unit conversion and list merging (at least 30 cases): 62 in `tests/unit/vault-math.test.ts`
+- [ ] Cook mode keeps the screen on in iPhone Safari and Android Chrome (manual, on real phones)
+- [x] A buyer can go from the bio link to cook mode of a bought recipe in under 2 minutes (timed end-to-end test path): `tests/e2e/vault.spec.ts`, about 6 s
+
+Built and tested automatically (2027-01-01): 296 unit/DB tests (16 new DB tests on search scope, list merging and locking, favourites, opens); E2E 27/27 on Desktop Chrome and 27/27 on the iPhone profile (WebKit).
+
+**Manual check on cookdrop.app after deploy:** open a bought recipe on an iPhone and an Android phone, tap "Start cooking" and leave it for longer than the auto-lock time: the screen must stay on. Start a timer, lock the phone, unlock after it ends: it shows "Done!".
+
+## M4 Checkout, tax, transfers and access (built; manual acceptance pending)
 
 **Goal:** a viewer taps "Get the cookbook" on a link from a reel, pays with Stripe Checkout (VAT included), and is reading the cookbook a few seconds later. The creator's share reaches their Stripe account, and nothing is created twice when Stripe repeats an event.
 

@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { groupIngredients } from '@/lib/recipes/group'
-import { COMMON_UNITS, parseIngredientBlock } from '@/lib/recipes/parse'
+import { parseIngredientBlock } from '@/lib/recipes/parse'
+import { COMMON_UNITS } from '@/lib/recipes/units'
 import type { Ingredient, RecipeInput } from '@/lib/schemas/recipe'
 
 const blank = (group: string | null): Ingredient => ({ group, amount: null, unit: '', item: '', note: '' })

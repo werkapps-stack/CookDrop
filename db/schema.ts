@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -296,6 +297,59 @@ export const stripeEvents = pgTable('stripe_events', {
   processedAt: timestamp({ withTimezone: true }),
   error: text(),
 })
+
+// ── Vault (M5) ──
+
+/** The buyer's one shopping list, synced across devices. Aisles are worked out when shown. */
+export const shoppingListItems = pgTable(
+  'shopping_list_items',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    buyerId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    recipeId: uuid().references(() => recipes.id, { onDelete: 'set null' }),
+    item: text().notNull(),
+    amount: doublePrecision(), // null: "to taste"
+    unit: text().notNull().default(''),
+    checked: boolean().notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.buyerId)],
+)
+
+export const favorites = pgTable(
+  'favorites',
+  {
+    buyerId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    recipeId: uuid()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.buyerId, t.recipeId] })],
+)
+
+/**
+ * One row per buyer and recipe (DECISIONS D25): the first open serves the refund rule (M6),
+ * the last gives "Recently cooked", counting rows gives top recipes (M7).
+ */
+export const recipeOpens = pgTable(
+  'recipe_opens',
+  {
+    buyerId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    recipeId: uuid()
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    firstOpenedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastOpenedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.buyerId, t.recipeId] }), index().on(t.recipeId)],
+)
 
 // ── Infrastructure ──
 
