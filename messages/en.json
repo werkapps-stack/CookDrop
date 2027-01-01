@@ -67,7 +67,13 @@
     "checkoutFailed": "Checkout couldn't open. Please try again in a moment.",
     "signinExpired": "This sign-in has already been used or has expired. Use the link we emailed you.",
     "portalFailed": "We couldn't open your subscription settings. Try again in a minute.",
-    "listFull": "Your shopping list is full. Clear checked items and try again."
+    "listFull": "Your shopping list is full. Clear checked items and try again.",
+    "refundAmount": "Enter an amount like 19 or 6.99.",
+    "refundConfirm": "Tick the box to confirm the refund.",
+    "refundTooLarge": "That's more than what's left to refund.",
+    "notRefundable": "This order can't be refunded here. Check it in the Stripe Dashboard.",
+    "refundFailed": "Stripe didn't accept the refund. Check the order in the Stripe Dashboard.",
+    "feeInvalid": "Enter a fee between 0 and 50 %, like 10 or 12.5."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -214,6 +220,14 @@
       "body": "We couldn't renew your {title} subscription. You still have access while we try again over the next few days. Update your card to keep it.",
       "button": "Update my card",
       "ignore": "If you already updated it, you can ignore this email."
+    },
+    "disputeOpened": {
+      "subject": "A buyer disputed a payment",
+      "preview": "The creator's share has been taken back while the dispute is open",
+      "heading": "A payment was disputed",
+      "body": "A buyer's bank opened a dispute. We took the creator's share back while it's open. Answer it in the Stripe Dashboard before the deadline.",
+      "button": "Open the order",
+      "ignore": "You get this email because you're an admin."
     }
   },
   "units": {
@@ -518,5 +532,90 @@
     "quickest": "Quickest",
     "noResults": "No recipes match. Try fewer filters.",
     "nothingOwned": "Recipes from cookbooks you buy show up here."
+  },
+  "admin": {
+    "nav": "Admin",
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "failed": "Failed",
+      "partially_refunded": "Partly refunded",
+      "refunded": "Refunded",
+      "disputed": "Disputed",
+      "dispute_lost": "Dispute lost"
+    },
+    "overview": {
+      "title": "Overview",
+      "revenue": "Revenue",
+      "noSales": "No paid orders yet.",
+      "orders": "Paid orders",
+      "gross": "Charged",
+      "refunded": "Refunded",
+      "tax": "VAT (to remit)",
+      "stripeFees": "Stripe fees",
+      "platformFees": "Platform fees",
+      "creatorNet": "Sent to creators",
+      "kept": "Kept by the platform",
+      "keptHint": "Kept by the platform = charged − refunded − Stripe fees − sent to creators. It includes VAT to remit and should match the Stripe balance, before dispute fees.",
+      "byStatus": "Orders by status",
+      "disputes": "Open disputes"
+    },
+    "orders": {
+      "title": "Orders",
+      "search": "Search",
+      "searchHint": "Email, @handle, order id or a Stripe id (ch_, pi_, cs_, in_, sub_, tr_)",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "filter": "Show",
+      "none": "No orders found.",
+      "deletedProduct": "Deleted cookbook",
+      "deletedBuyer": "Deleted account",
+      "limited": "Showing the latest {count}. Search or filter to find older ones."
+    },
+    "order": {
+      "title": "Order",
+      "product": "Cookbook",
+      "creator": "Creator",
+      "buyer": "Buyer",
+      "country": "Country",
+      "created": "Created",
+      "paid": "Paid",
+      "total": "Total",
+      "discount": "Discount",
+      "tax": "VAT",
+      "stripeFee": "Stripe fee",
+      "platformFee": "Platform fee",
+      "creatorAmount": "Creator share",
+      "creatorReversed": "Taken back from creator",
+      "refunded": "Refunded",
+      "waiver": "Withdrawal waiver",
+      "deleted": "Deleted",
+      "openInStripe": "Open in Stripe",
+      "stripeIds": "Stripe ids",
+      "refundTitle": "Refund",
+      "policyYes": "Within the refund policy.",
+      "policyNo": "Outside the refund policy (14 days, fewer than 3 recipes opened).",
+      "policyFacts": "{opened, plural, one {# recipe} other {# recipes}} opened, {window, select, in {paid within 14 days} other {paid more than 14 days ago}}.",
+      "refundAmount": "Amount ({currency})",
+      "refundHint": "The full amount ends the buyer's access. Part of it keeps access. The creator gives back the same share.",
+      "refundHintSubscription": "The full amount ends the buyer's access and cancels the subscription. Part of it keeps both. The creator gives back the same share.",
+      "refundConfirm": "I've checked this refund. It can't be undone.",
+      "refund": "Refund",
+      "refunding": "Refunding…",
+      "refundSent": "Refund sent to Stripe. The order updates within a few seconds: reload to see it."
+    },
+    "creators": {
+      "title": "Creators",
+      "none": "No creators yet.",
+      "facts": "Since {since} · {sales, plural, one {# sale} other {# sales}} · payouts: {payouts}",
+      "active": "Live",
+      "pending": "Pending",
+      "suspended": "Suspended",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "fee": "Fee (%)",
+      "saveFee": "Save fee",
+      "feeSaved": "Saved"
+    }
   }
 }

@@ -16,6 +16,7 @@ import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
 import { productUrl } from '@/lib/links'
+import { settleCharge } from '@/lib/refunds'
 import { idOf, readCheckout, transferToCreator, type CheckoutFacts } from '@/lib/stripe/checkout'
 import { calculateSplit } from '@/lib/stripe/split'
 import { readInvoice, readSubscription } from '@/lib/stripe/subscriptions'
@@ -43,7 +44,11 @@ export async function fulfilInvoice(invoiceId: string, sessionId: string | null 
 async function fulfil(facts: CheckoutFacts) {
   if (facts.state === 'open') return
   const order = await recordCheckout(facts)
-  if (order.needsTransfer) await sendCreatorShare(order.orderId, facts)
+  if (order.needsTransfer) {
+    await sendCreatorShare(order.orderId, facts)
+    // A refund or dispute came first: take back what the buyer got back (D26).
+    if (order.status !== 'paid' && facts.chargeId) await settleCharge(facts.chargeId)
+  }
   if (order.becamePaid && order.product && !facts.isRenewal) {
     // Access already exists; a lost email must not make Stripe resend the event.
     await sendWelcome(order.buyer.email, order.product).catch((error) => Sentry.captureException(error))

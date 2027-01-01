@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, ne, notInArray, sql } from 'drizzle-orm'
 import { creators, entitlements, orders, products, stripeEvents, user } from '@/db/schema'
 import { CHECKOUT_SIGNIN_WINDOW_MS } from '@/lib/config'
 import { db } from '@/lib/db'
@@ -232,12 +232,16 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
       orderId: order.id,
       status: order.status,
       becamePaid,
-      needsTransfer: order.status === 'paid' && !order.transferId,
+      // A refund or dispute may land before the share went out; it is then sent and settled.
+      needsTransfer: SHARE_OWED.has(order.status) && !order.transferId,
       buyer,
       product: product ? { id: product.id, title: product.title, creatorName: product.creatorName } : null,
     }
   })
 }
+
+/** Paid orders whose creator is owed a share (a refund or dispute may already have reduced it). */
+const SHARE_OWED = new Set<RecordedOrder['status']>(['paid', 'partially_refunded', 'disputed'])
 
 /** A delayed payment (SEPA) or a first subscription payment failed. Returns who to tell, once. */
 export async function failCheckout(key: OrderKey) {
@@ -316,6 +320,65 @@ export async function saveSplit(
       stripeTransferId: transferId,
     })
     .where(eq(orders.id, orderId))
+}
+
+// ── Refunds and disputes (DECISIONS D26) ──
+
+/** The order a charge paid for, with what settling the creator's share needs. */
+export async function getOrderForCharge(chargeId: string) {
+  const [row] = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      amountTotal: orders.amountTotal,
+      creatorAmount: orders.creatorAmount,
+      transferId: orders.stripeTransferId,
+      currency: orders.currency,
+      subscriptionId: orders.stripeSubscriptionId,
+      accountId: creators.stripeAccountId,
+    })
+    .from(orders)
+    .leftJoin(creators, eq(creators.id, orders.creatorId))
+    .where(eq(orders.stripeChargeId, chargeId))
+  return row ?? null
+}
+
+/**
+ * Writes what Stripe says about a paid order's charge. A full refund or a lost dispute ends the
+ * access this order gave (a newer purchase has moved `source_order_id` on, so it stays). Returns
+ * the subscription to cancel when that access came from one.
+ */
+export async function recordChargeState(
+  orderId: string,
+  state: { refunded: number; status: 'paid' | 'partially_refunded' | 'refunded' | 'disputed' | 'dispute_lost' },
+): Promise<{ cancelSubscription: string | null }> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .update(orders)
+      .set({ amountRefunded: state.refunded, status: state.status })
+      .where(and(eq(orders.id, orderId), notInArray(orders.status, ['pending', 'failed'])))
+      .returning({ id: orders.id })
+    if (!order || (state.status !== 'refunded' && state.status !== 'dispute_lost')) {
+      return { cancelSubscription: null }
+    }
+    await tx.update(entitlements).set({ status: 'revoked' }).where(eq(entitlements.sourceOrderId, orderId))
+    // Returned on every repeat too, so a cancel that failed is tried again (canceling twice is fine).
+    const [revoked] = await tx
+      .select({ subscriptionId: entitlements.stripeSubscriptionId })
+      .from(entitlements)
+      .where(eq(entitlements.sourceOrderId, orderId))
+    return { cancelSubscription: revoked?.subscriptionId ?? null }
+  })
+}
+
+export async function saveCreatorReversed(orderId: string, amount: number) {
+  await db.update(orders).set({ creatorAmountReversed: amount }).where(eq(orders.id, orderId))
+}
+
+/** Who to tell when a dispute opens (spec: "alert admin"). */
+export async function listAdminEmails(): Promise<string[]> {
+  const rows = await db.select({ email: user.email }).from(user).where(eq(user.role, 'admin'))
+  return rows.map((row) => row.email)
 }
 
 // ── Success page ──

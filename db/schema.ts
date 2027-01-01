@@ -247,7 +247,7 @@ export const orders = pgTable(
     stripeInvoiceId: text().unique(),
     stripeSubscriptionId: text(),
     stripePaymentIntentId: text(),
-    stripeChargeId: text(),
+    stripeChargeId: text().unique(), // refund and dispute events find their order by charge
     stripeTransferId: text(),
     amountSubtotal: integer().notNull(),
     amountDiscount: integer().notNull().default(0),
@@ -257,6 +257,8 @@ export const orders = pgTable(
     platformFeeAmount: integer().notNull().default(0),
     creatorAmount: integer().notNull().default(0),
     amountRefunded: integer().notNull().default(0),
+    // Taken back from the creator after refunds and disputes (D26); their net is the difference.
+    creatorAmountReversed: integer().notNull().default(0),
     currency: text().notNull(),
     buyerCountry: text(),
     withdrawalWaiverAt: timestamp({ withTimezone: true }),

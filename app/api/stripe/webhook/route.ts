@@ -3,11 +3,13 @@ import type Stripe from 'stripe'
 import { failDelayedCheckout, failInvoice, fulfilCheckout, fulfilInvoice, syncSubscription } from '@/lib/checkout'
 import { beginEvent, endEvent } from '@/lib/dal/orders'
 import { env } from '@/lib/env'
+import { openDispute, settleCharge } from '@/lib/refunds'
 import { idOf } from '@/lib/stripe/checkout'
 import { stripe } from '@/lib/stripe/client'
 
 /**
- * Platform events (snapshot payload) for purchases and subscriptions (DECISIONS D11, D23, D24).
+ * Platform events (snapshot payload) for purchases, subscriptions, refunds and disputes
+ * (DECISIONS D11, D23, D24, D26).
  * Each event is logged and skipped once processed; the handlers re-read the object from Stripe, so
  * repeats and out-of-order delivery are harmless. Errors return 500 so Stripe retries.
  */
@@ -42,6 +44,16 @@ function onSubscription(event: Stripe.Event): Work {
   return () => syncSubscription(sub.id)
 }
 
+/** Refunds and disputes (D26): whatever started them, the charge is re-read and settled. */
+function onCharge(event: Stripe.Event): Work | undefined {
+  const object = event.data.object as Stripe.Charge | Stripe.Dispute
+  const chargeId = object.object === 'charge' ? object.id : idOf(object.charge)
+  if (!chargeId) return
+  return event.type === 'charge.dispute.created'
+    ? () => openDispute(chargeId)
+    : () => settleCharge(chargeId).then(() => {})
+}
+
 /** Events to subscribe to in the Stripe Dashboard (docs/DEPLOY.md). */
 const ROUTES: Record<string, (event: Stripe.Event) => Work | undefined> = {
   'checkout.session.completed': onSession,
@@ -51,6 +63,9 @@ const ROUTES: Record<string, (event: Stripe.Event) => Work | undefined> = {
   'invoice.payment_failed': onInvoice,
   'customer.subscription.updated': onSubscription,
   'customer.subscription.deleted': onSubscription,
+  'charge.refunded': onCharge,
+  'charge.dispute.created': onCharge,
+  'charge.dispute.closed': onCharge,
 }
 
 export async function POST(request: Request) {

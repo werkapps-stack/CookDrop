@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "creator_amount_reversed" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_stripeChargeId_unique" UNIQUE("stripe_charge_id");

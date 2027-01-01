@@ -26,6 +26,12 @@ const subsMock = vi.hoisted(() => ({
   readSubscription: vi.fn(),
 }))
 vi.mock('@/lib/stripe/subscriptions', () => subsMock)
+const refundsMock = vi.hoisted(() => ({
+  readChargeState: vi.fn(),
+  settleCreatorShare: vi.fn(),
+  refundCharge: vi.fn(),
+}))
+vi.mock('@/lib/stripe/refunds', () => refundsMock)
 const { POST } = await import('@/app/api/stripe/webhook/route')
 
 const signer = new Stripe('sk_test_unused')
@@ -41,6 +47,8 @@ beforeEach(() => {
     const facts = subsMock.invoices.get(id)
     return facts ? { ...facts, sessionId } : null
   })
+  refundsMock.readChargeState.mockReset()
+  refundsMock.settleCreatorShare.mockReset()
   subsMock.readSubscription.mockReset()
   subsMock.readSubscription.mockImplementation(async (id: string) => subsMock.subscriptions.get(id))
 })
@@ -242,10 +250,31 @@ describe('checkout webhook', () => {
     expect(await hasEntitlement(buyerId, product.id)).toBe(false)
 
     // …a new payment does.
-    const again: SessionFacts = { ...facts, sessionId: `cs_test_${uid()}`, invoiceId: `in_${uid().slice(0, 14)}` }
+    const again: SessionFacts = {
+      ...facts,
+      sessionId: `cs_test_${uid()}`,
+      invoiceId: `in_${uid().slice(0, 14)}`,
+      paymentIntentId: `pi_${uid().slice(0, 14)}`,
+      chargeId: `ch_${uid().slice(0, 14)}`,
+    }
     stripeMock.facts.set(again.sessionId, again)
     await post(event('checkout.session.completed', again.sessionId))
     expect(await hasEntitlement(buyerId, product.id)).toBe(true)
+  })
+
+  it('a refund that lands before the share went out: the share is sent, then reduced', async () => {
+    const { facts } = await sale({ stripeFee: null })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(500)
+    refundsMock.readChargeState.mockResolvedValue({ refunded: 500, dispute: null })
+    const refund = eventFor('charge.refunded', { id: facts.chargeId, object: 'charge' })
+    expect((await post(refund)).status).toBe(200)
+    expect(refundsMock.settleCreatorShare).not.toHaveBeenCalled()
+
+    stripeMock.facts.set(facts.sessionId, { ...facts, stripeFee: 50 })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(200)
+    expect(stripeMock.transferToCreator).toHaveBeenCalledWith(expect.objectContaining({ amount: 1387 }))
+    expect(refundsMock.settleCreatorShare).toHaveBeenCalledWith(expect.objectContaining({ target: 1022 }))
+    expect(await orderFor(facts.sessionId)).toMatchObject({ status: 'partially_refunded', creatorAmountReversed: 365 })
   })
 
   it('retries while Stripe has no fee for the charge yet', async () => {
@@ -394,6 +423,17 @@ describe('subscriptions', () => {
     expect((await post(subEvent('customer.subscription.deleted', subscriptionId))).status).toBe(200)
     expect((await accessOf(subscriptionId))!.status).toBe('canceled')
     expect(await hasEntitlement(buyerId, product.id)).toBe(false)
+  })
+
+  it('canceling in the Customer Portal keeps access until the paid period ends', async () => {
+    const { facts, subscriptionId, invoiceId, product } = await subscribe()
+    await post(sessionDone(facts.sessionId, invoiceId))
+    const buyerId = (await accessOf(subscriptionId))!.buyerId
+    // Portal cancel = cancel at period end: Stripe keeps the subscription active until then.
+    subsMock.subscriptions.set(subscriptionId, { id: subscriptionId, status: 'active', periodEnd: facts.periodEnd })
+    expect((await post(subEvent('customer.subscription.updated', subscriptionId))).status).toBe(200)
+    expect(await accessOf(subscriptionId)).toMatchObject({ status: 'active', currentPeriodEnd: facts.periodEnd })
+    expect(await hasEntitlement(buyerId, product.id)).toBe(true)
   })
 
   it('ends access when the paid period is over, even before Stripe says so', async () => {

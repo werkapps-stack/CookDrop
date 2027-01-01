@@ -1,6 +1,6 @@
 import 'server-only'
 import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { auth } from '@/lib/auth'
 
@@ -19,5 +19,15 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 export async function requireViewer(next: string): Promise<Viewer> {
   const viewer = await getViewer()
   if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`)
+  return viewer
+}
+
+/**
+ * Admin pages and actions (the role is set only in SQL). Everyone else gets a 404, so `/admin`
+ * doesn't reveal itself.
+ */
+export async function requireAdmin(): Promise<Viewer> {
+  const viewer = await getViewer()
+  if (viewer?.role !== 'admin') notFound()
   return viewer
 }

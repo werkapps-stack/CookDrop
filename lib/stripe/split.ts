@@ -30,3 +30,43 @@ export function calculateSplit({
   const creatorAmount = Math.max(0, netExclTax - platformFee - stripeFee)
   return { netExclTax, platformFee, stripeFee, creatorAmount }
 }
+
+/**
+ * The creator's share once money has gone back to the buyer (DECISIONS D26): the same fraction
+ * of their share as of the payment. `taken` = refunded + held by an open or lost dispute.
+ */
+export function creatorShareAfter({
+  creatorAmount,
+  amountTotal,
+  taken,
+}: {
+  creatorAmount: number
+  amountTotal: number
+  taken: number
+}): number {
+  if (amountTotal <= 0) return creatorAmount
+  const fraction = Math.min(Math.max(taken, 0), amountTotal) / amountTotal
+  return creatorAmount - Math.round(creatorAmount * fraction)
+}
+
+export type DisputeState = { status: string; held: number }
+
+/** Where a paid order stands after refunds and disputes: the strongest state wins. */
+export function orderStatusAfter({
+  amountTotal,
+  refunded,
+  dispute,
+}: {
+  amountTotal: number
+  refunded: number
+  dispute: DisputeState | null
+}): 'paid' | 'partially_refunded' | 'refunded' | 'disputed' | 'dispute_lost' {
+  if (dispute?.status === 'lost') return 'dispute_lost'
+  if (dispute && !CLOSED_DISPUTES.has(dispute.status)) return 'disputed'
+  if (refunded > 0 && refunded >= amountTotal) return 'refunded'
+  if (refunded > 0) return 'partially_refunded'
+  return 'paid'
+}
+
+/** Dispute statuses that leave the order as it was (won, inquiry closed, prevented). */
+const CLOSED_DISPUTES = new Set(['won', 'warning_closed', 'prevented'])

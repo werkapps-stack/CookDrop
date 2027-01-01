@@ -223,6 +223,17 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Buyer bottom nav** (Library, Search, Shopping list, Account) in the buyer header: a bottom bar on phones, inline from 768 px.
 - **Later:** offline recipes (M8 service worker), dark mode (M8), German aisle keywords (M8).
 
+## D26 Refunds, disputes and the admin panel (M6 part 1, 2027-01-01)
+
+- **One rule for the creator's share after money goes back:** share = `creator_amount − round(creator_amount × taken ÷ amount_total)`, taken = refunded + what an open or lost dispute holds (`creatorShareAfter()` in `lib/stripe/split.ts`). `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` all run `settleCharge()`: re-read the charge and its dispute, write the order's refunded amount and status, then reverse transfers or send a new one until the creator holds exactly that share. What they hold is read from the order's transfers (`transfer_group = order_<id>`); idempotency keys include the amount before the change. So repeats, out-of-order events and refunds made in the Stripe Dashboard all end in the same place.
+- **Dispute money** comes from the dispute's balance transactions (withdrawn, reinstated), not a status list. Inquiries hold nothing: the order shows `disputed`, the creator keeps their share.
+- **Order status:** `dispute_lost` > `disputed` > `refunded` > `partially_refunded` > `paid`; a won dispute goes back to the last two.
+- **Access ends on a full refund or a lost dispute,** only if that order gave the access (`entitlements.source_order_id`). A subscription whose access ends this way is canceled too. A refund that arrives before the creator's first transfer: the transfer goes out in full, then is settled right away.
+- **Admins refund from `/admin/orders/<id>`** (full or partial); the action only calls `refunds.create` (key `refund_<order>_<refunded so far>_<amount>`), the webhook applies it. The spec's policy (14 days, fewer than 3 recipes opened) is shown, not enforced.
+- **The platform bears Stripe's fees on refunds and dispute fees;** the creator only returns their share.
+- **Admin panel basics:** `/admin` (money per currency incl. "kept by the platform" to reconcile with Stripe, orders by status, open disputes), `/admin/orders` (search by email, @handle, order id or any stored Stripe id), `/admin/creators` (suspend/reactivate, fee for future sales). Non-admins get the not-found page; every admin DAL function checks the role again. Every admin is emailed when a dispute opens.
+- **Schema:** `orders.creator_amount_reversed`; `orders.stripe_charge_id` is unique (the webhook finds orders by charge).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

@@ -75,9 +75,9 @@ export async function seedPurchase({ subscription = false } = {}) {
     const subscriptionId = subscription ? `sub_e2e${id}` : null
     const [order] = await sql`
       insert into orders (buyer_id, product_id, creator_id, stripe_checkout_session_id, stripe_invoice_id,
-        stripe_subscription_id, amount_subtotal, amount_tax, amount_total, currency, status, paid_at)
+        stripe_subscription_id, stripe_charge_id, amount_subtotal, amount_tax, amount_total, currency, status, paid_at)
       values (${buyer!.id}, ${product!.id}, ${creator!.id}, ${sessionId}, ${`in_e2e${id}`}, ${subscriptionId},
-        1900, 303, 1900, 'eur', 'paid', now())
+        ${`ch_e2e${id}`}, 1900, 303, 1900, 'eur', 'paid', now())
       returning id`
     await sql`
       insert into entitlements (buyer_id, product_id, source_order_id, stripe_subscription_id, current_period_end)
@@ -91,6 +91,18 @@ export async function seedPurchase({ subscription = false } = {}) {
       productId: product!.id as string,
       recipeId: recipe!.id as string,
     }
+  } finally {
+    await sql.end()
+  }
+}
+
+/** An admin account (the role is only ever set in SQL, spec). Returns its email. */
+export async function makeAdmin(): Promise<string> {
+  const sql = postgres(testEnv.DATABASE_URL, { max: 1 })
+  const email = `admin-${crypto.randomUUID().slice(0, 8)}@test.cookdrop.app`
+  try {
+    await sql`insert into "user" (email, email_verified, role) values (${email}, true, 'admin')`
+    return email
   } finally {
     await sql.end()
   }

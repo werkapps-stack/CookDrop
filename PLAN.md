@@ -56,7 +56,7 @@ docs/DEPLOY.md              Ploi setup and deploy script
 | M2 | "RLS tests" become DAL access-matrix tests; images go to S3 via `lib/storage.ts` (sharp → WebP, EXIF stripped); MinIO (or a dev bucket) for local storage |
 | M3 | `payouts_ready` flag; second webhook route |
 | M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23); one order per subscription invoice, Customer Portal per subscription moved here from M6 (D24) |
-| M6 | Also: test a backup restore on staging |
+| M6 | Waiver checkbox and Customer Portal already done in M4. Built in two parts (money, then legal and privacy). Also: test a backup restore |
 | M5, M7, M8 | As spec |
 
 ---
@@ -77,7 +77,57 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
 
-## Current milestone: M5 The vault
+## Current milestone: M6 Refunds, disputes, legal and launch readiness
+
+**Goal:** an admin can refund an order from `/admin`. Refunds and disputes, whether started here or in the Stripe Dashboard, take the creator's share back in proportion, and return it when a dispute is won. Access ends when a refund or a lost dispute is confirmed. The legal pages, data export and the "report this content" queue are in place before real money.
+
+Already done earlier: the withdrawal-waiver checkbox (M4, D23), the Customer Portal (M4, D24), account deletion (D21). Canceling in the portal already keeps access until the period ends (`customer.subscription.*` → entitlement, D24), so M6 only adds a test for it.
+
+Built in two parts. **Part 1 (money):** refunds, reversals, disputes, admin panel. **Part 2 (legal and privacy):** legal pages, footer links, data export, content reports, cookie decision, backup restore test.
+
+### Decisions for part 1 (logged as D26 in DECISIONS.md)
+
+- **One rule for the creator's share, worked out from Stripe each time:** share now = `creator_amount − round(creator_amount × taken ÷ amount_total)`, where taken = refunded + money held by an open or lost dispute. It's a pure function next to `calculateSplit()`. `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` all run the same `settleCharge(chargeId)`: re-read the charge and its dispute, write the order's refunded amount and status, then move money until the creator holds exactly their share. A reversal if they hold too much (partial or full refund, dispute opened); a new transfer if they hold too little (dispute won). What the creator holds is read from the order's transfers (`transfer_group = order_<id>`), so repeats and out-of-order events are harmless. Idempotency keys include the amount before the change.
+- **Dispute money held** comes from the dispute's balance transactions, not a list of statuses. Inquiries (`warning_*`) take no money, so they mark the order `disputed` but reverse nothing.
+- **Order status from the charge:** `dispute_lost` > `disputed` (dispute open) > `refunded` (all of it) > `partially_refunded` > `paid`. A won dispute returns the order to `paid` or `partially_refunded`.
+- **Access ends on a full refund or a lost dispute,** only if that order is what gave the access (`entitlements.source_order_id`), so an old order can't lock out a newer purchase. A subscription whose access ends this way is also canceled, so it doesn't charge again.
+- **Refunds are requested by an admin in `/admin`, but applied only by the webhook** (money comes only from webhooks). The button calls `refunds.create` on the order's charge with idempotency key `refund_<order>_<refunded so far>_<amount>`, so a double click refunds once. Full or partial (amount in the currency, at most what's left). The spec's refund policy (14 days, fewer than 3 recipes opened) is shown as a hint, not enforced.
+- **Platform bears Stripe's fees on refunds and the dispute fee** (Stripe doesn't return the processing fee; `losses_collector: application`). The creator only gives back their share.
+- **Admin is a role set only in SQL** (spec). `/admin` pages and actions answer 404 to everyone else. Basics only: revenue totals (which also reconcile with Stripe), orders with search and refund, creators with suspend/reactivate and fee. Reviews arrive with M7.
+- **Admins are emailed when a dispute opens** (spec: "alert admin"), to every user with the admin role. No new setting.
+
+### Files (part 1)
+
+- **DB:** migration `0007_m6_refunds`: `orders.creator_amount_reversed` (what was taken back from the creator, for reports) and a unique index on `orders.stripe_charge_id` (the webhook finds orders by charge).
+- **Pure:** `lib/stripe/split.ts` gains `creatorShareAfter()` and `orderStatusAfter()`.
+- **Stripe:** `lib/stripe/refunds.ts`: read a charge's refund and dispute state, move the creator's share (reverse or top up), create a refund.
+- **Logic:** `lib/refunds.ts`: `settleCharge()` and the dispute alert email. The webhook route adds the three charge events.
+- **DAL:** `lib/dal/orders.ts` (order by charge, write refund state and end access, save the reversed amount); `lib/dal/admin.ts` (revenue, orders, one order with the refund-policy facts, creators, admin emails); `requireAdmin()` in `lib/dal/viewer.ts`.
+- **Pages:** `/admin` (totals per currency, open disputes), `/admin/orders` (status filter, search by email or any id), `/admin/orders/[id]` (details and the refund form), `/admin/creators` (suspend/reactivate, fee).
+- **Docs:** `docs/DEPLOY.md`: add the three events to the snapshot destination.
+
+### Tests (part 1)
+
+- **Unit:** share after refunds and disputes (partial, full, rounding, zero total, held more than total), status order.
+- **DB (webhook, Stripe mocked):** partial refund reverses proportionally; a second partial refund reverses only the difference; a full refund revokes access and cancels a subscription; replaying the event moves no money; a dispute reverses and a won dispute tops up; a lost dispute revokes; an old order's refund doesn't revoke a newer purchase; portal cancellation keeps access until the period end.
+- **DB (admin):** every admin function refuses non-admins; refund amount limits.
+- **E2E:** an admin opens an order and sees the refund form; a buyer or creator gets 404 on `/admin`.
+- **Manual (cookdrop.app):** full and partial refund from `/admin` with a test card; dispute with card `4000 0000 0000 0259`, then win one (evidence `winning_evidence`) and lose one (`losing_evidence`); compare `/admin` totals with the Stripe Dashboard.
+
+### Acceptance (from spec)
+
+- [ ] A full refund reverses the creator's transfer and removes access; a partial refund reverses proportionally
+- [ ] A test dispute reverses the transfer; winning it re-sends it
+- [ ] Canceling in the Customer Portal ends access at the period end
+- [ ] Stripe Dashboard totals reconcile with the orders table for all test payments
+
+Part 1 built and tested automatically (2027-01-01): 359 unit/DB tests (13 webhook refund/dispute tests, 5 on moving the share with a fake Stripe, 23 admin DAL and input tests, plus early refund and portal cancel in the checkout tests); E2E 29/29 on both profiles. Not yet run against Stripe: the `.env.local` sandbox has no connected account, so reversals and the top-up after a won dispute are first exercised in the manual run on cookdrop.app (below).
+
+**Before deploying part 1:** add `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed` to the snapshot destination (DEPLOY § 6; the secret stays). Make yourself admin on the server: `update "user" set role = 'admin' where email = '<your email>';` (psql, as in the M4 checks).
+
+**Manual run on cookdrop.app:** buy a cookbook (card `4242…`), refund €5 from `/admin`: order "Partly refunded", the transfer in Stripe shows a reversal of the same share, access stays. Refund the rest: "Refunded", access gone. Buy with `4000 0000 0000 0259` (dispute): order "Disputed", admin email, transfer reversed. In Stripe, answer the dispute with evidence text `winning_evidence`: order back to "Paid", a second transfer to the creator. Repeat with `losing_evidence`: "Dispute lost", access gone. Then compare `/admin` "Kept by the platform" with the Stripe balance.
+
+## M5 The vault (built; manual acceptance pending)
 
 **Goal:** a buyer opens a bought recipe on their phone, sets servings and Metric/US, adds it to one shopping list that syncs across devices, and cooks from a full-screen step view that keeps the screen on and runs timers. They can find any recipe they own by search and filters, and heart favourites.
 
