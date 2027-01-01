@@ -84,7 +84,9 @@ export async function createCheckoutSession({
           mode: 'payment',
           ...(buyer?.stripeCustomerId ? {} : { customer_creation: 'always' }),
           invoice_creation: { enabled: true, invoice_data: { issuer: { type: 'self' }, metadata } },
-          payment_intent_data: { transfer_group: `product_${product.id}`, metadata },
+          // No transfer_group here: the creator's transfer sets `order_<id>` (its refunds look it up by
+          // that), and Stripe refuses a group on a transfer whose charge already has one.
+          payment_intent_data: { metadata },
         },
   )
   if (!session.url) throw new Error('Checkout Session has no URL')

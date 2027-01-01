@@ -266,6 +266,11 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **`ai_imports`** logs each import (spec fields). 50 per creator per day. `ANTHROPIC_API_KEY` is optional: without it the panel says import isn't available.
 - **The caption is untrusted text:** it goes inside tags with an instruction to treat it as data; the output can only ever be a recipe draft the creator reviews, so a prompt injection can at worst produce a wrong draft.
 
+## D31 No transfer group on the charge (fix, 2027-01-02)
+
+- Checkout no longer sets `payment_intent_data.transfer_group`. Stripe refuses a transfer that sets `transfer_group` when its `source_transaction` already has one, so every creator transfer on cookdrop.app failed ("You cannot use `transfer_group` if the `source_transaction` already has one set"): orders were paid, but no share was sent and the Sales page showed €0 earned. The creator's transfers keep `order_<id>`, which refunds and disputes use to find them (D26). A unit test checks that no Checkout Session sets a transfer group.
+- The 5 test orders paid before the fix (2026-12-31 to 2027-01-01) can never get a transfer: their charges keep the old group. They stay as test data without a creator share.
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
