@@ -1,6 +1,7 @@
 import 'server-only'
 import { cacheTag } from 'next/cache'
 import { getPreviewRecipe, getProductPage, getRecipeTeaser, getStorefront } from '@/lib/dal/public'
+import { listPublicReviews } from '@/lib/dal/reviews'
 import { tags } from '@/lib/cache-tags'
 import { HANDLE_PATTERN } from '@/lib/schemas/creator'
 import { SLUG_PATTERN } from '@/lib/slug'
@@ -48,6 +49,13 @@ export async function teaserData(handle: string, productSlug: string, recipeSlug
   const data = await getRecipeTeaser(handle, productSlug, recipeSlug)
   if (data) cacheTag(tags.creator(data.creatorId))
   return data
+}
+
+/** A product's reviews; `productId` comes from `productData`, never straight from the URL. */
+export async function reviewsData(productId: string) {
+  'use cache'
+  cacheTag(tags.reviews(productId))
+  return listPublicReviews(productId)
 }
 
 /** URL segment → lookup key. Handles are case-insensitive; "%40" never reaches here (rewrite). */

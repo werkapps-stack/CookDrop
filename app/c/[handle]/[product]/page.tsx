@@ -7,13 +7,14 @@ import { LegalLinks } from '@/components/legal-links'
 import { Clock, FileDown, Smartphone, UtensilsCrossed } from 'lucide-react'
 import { RecipeCard } from '@/components/recipe/recipe-card'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
+import { ReviewList } from '@/components/reviews/review-list'
 import { BuyBar, BuyBarSkeleton } from '@/components/checkout/buy-bar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { assetUrl } from '@/lib/assets'
 import { formatDuration, formatPrice, totalMinutes } from '@/lib/format'
-import { decodeParam, productData } from '../../data'
+import { decodeParam, productData, reviewsData } from '../../data'
 
 type Props = PageProps<'/c/[handle]/[product]'>
 
@@ -45,11 +46,12 @@ async function Product({ params, searchParams }: Pick<Props, 'params' | 'searchP
   const data = await productData(decodeParam(handle), decodeParam(slug))
   if (!data) notFound()
   const { creator, product, recipes } = data
-  const [t, tUnits, tStorefront, locale] = await Promise.all([
+  const [t, tUnits, tStorefront, locale, reviews] = await Promise.all([
     getTranslations('product'),
     getTranslations('units'),
     getTranslations('storefront'),
     getLocale(),
+    reviewsData(product.id),
   ])
 
   const base = `/@${creator.handle}`
@@ -140,6 +142,8 @@ async function Product({ params, searchParams }: Pick<Props, 'params' | 'searchP
             </ul>
           </section>
         )}
+
+        <ReviewList reviews={reviews} creatorName={creator.displayName} />
 
         <section aria-labelledby="faq-heading" className="flex flex-col gap-2 px-4">
           <h2 id="faq-heading" className="text-xl">

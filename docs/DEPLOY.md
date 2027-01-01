@@ -140,11 +140,15 @@ npm run build
 
 ## 7. Scheduled jobs (from M7 on, with creator emails)
 
-**(Ploi UI)** Scheduler entries call the app with the shared secret:
+1. **(Server)** Make a secret with `openssl rand -hex 32` and add `CRON_SECRET=<it>` to the site's `.env` (Ploi → Site → Environment). Redeploy so the app reads it; without it the app refuses to start in production.
+2. **(Ploi UI)** Server → Scheduler → add two jobs, run as the site user. Put the same secret in place of `<secret>` (the scheduler doesn't read the site's `.env`):
 
-```sh
-curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://cookdrop.app/api/cron/<job>
-```
+   | Job | Frequency | Command |
+   | --- | --- | --- |
+   | Payouts not set up | Every hour | `curl -fsS -H "Authorization: Bearer <secret>" https://cookdrop.app/api/cron/payout-reminders` |
+   | New recipes added | Weekly (Monday 09:00) | `curl -fsS -H "Authorization: Bearer <secret>" https://cookdrop.app/api/cron/new-recipes` |
+
+   Each answers `{"job":…,"sent":<emails>}`; a wrong secret gives 401 and a failed run 500 (curl `-f` makes Ploi show it as failed). Run the weekly one only weekly: it sends whatever is new each time it runs.
 
 ## 8. Stripe (test mode, from M3 on)
 

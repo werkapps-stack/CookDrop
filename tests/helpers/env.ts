@@ -13,6 +13,7 @@ export const testEnv = {
   STRIPE_SECRET_KEY: 'sk_test_cookdrop_tests',
   STRIPE_WEBHOOK_SECRET: 'whsec_cookdrop_checkout_tests',
   STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_cookdrop_tests',
+  CRON_SECRET: 'cron-secret-for-tests-at-least-32-characters',
   AWS_ENDPOINT: process.env.TEST_AWS_ENDPOINT ?? 'http://127.0.0.1:8333',
   AWS_USE_PATH_STYLE_ENDPOINT: 'true',
   AWS_DEFAULT_REGION: 'us-east-1',

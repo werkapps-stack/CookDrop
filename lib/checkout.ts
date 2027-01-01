@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { auth } from '@/lib/auth'
 import {
   failCheckout,
+  getSaleNotice,
   getSubscriptionBuyer,
   getTransferInput,
   recordCheckout,
@@ -15,6 +16,7 @@ import {
 import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
+import { formatPrice } from '@/lib/format'
 import { productUrl } from '@/lib/links'
 import { settleCharge } from '@/lib/refunds'
 import { idOf, readCheckout, transferToCreator, type CheckoutFacts } from '@/lib/stripe/checkout'
@@ -44,14 +46,18 @@ export async function fulfilInvoice(invoiceId: string, sessionId: string | null 
 async function fulfil(facts: CheckoutFacts) {
   if (facts.state === 'open') return
   const order = await recordCheckout(facts)
+  // Emails first: only this call sees `becamePaid`, and the transfer below may throw for a retry.
+  // A lost email must not make Stripe resend the event, so failures are only reported.
+  if (order.becamePaid) {
+    if (order.product && !facts.isRenewal) {
+      await sendWelcome(order.buyer.email, order.product).catch((error) => Sentry.captureException(error))
+    }
+    await sendSaleNotice(order.orderId).catch((error) => Sentry.captureException(error))
+  }
   if (order.needsTransfer) {
     await sendCreatorShare(order.orderId, facts)
     // A refund or dispute came first: take back what the buyer got back (D26).
     if (order.status !== 'paid' && facts.chargeId) await settleCharge(facts.chargeId)
-  }
-  if (order.becamePaid && order.product && !facts.isRenewal) {
-    // Access already exists; a lost email must not make Stripe resend the event.
-    await sendWelcome(order.buyer.email, order.product).catch((error) => Sentry.captureException(error))
   }
 }
 
@@ -110,6 +116,28 @@ async function sendPaymentFailed(failed: { email: string; title: string; handle:
         preview: t('preview', { title: failed.title }),
         heading: t('heading'),
         body: t('body', { title: failed.title }),
+        button: t('button'),
+        ignore: t('ignore'),
+      },
+    }),
+  })
+}
+
+/** "New sale" to the creator, unless they turned it off (spec: creator emails; D29). */
+async function sendSaleNotice(orderId: string) {
+  const sale = await getSaleNotice(orderId)
+  if (!sale) return
+  const t = await getTranslations({ locale: 'en', namespace: 'email.newSale' })
+  const amount = formatPrice(sale.amountTotal, sale.currency, 'en')
+  await sendEmail({
+    to: sale.email,
+    subject: t('subject', { title: sale.title, amount }),
+    ...actionEmail({
+      url: new URL('/studio/sales', env.NEXT_PUBLIC_APP_URL).toString(),
+      t: {
+        preview: t('preview', { title: sale.title, amount }),
+        heading: t('heading'),
+        body: t('body', { title: sale.title, amount }),
         button: t('button'),
         ignore: t('ignore'),
       },

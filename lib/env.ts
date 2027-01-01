@@ -45,6 +45,8 @@ const schema = z.object({
   STRIPE_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
   // Signing secret of the Accounts v2 event destination (thin events).
   STRIPE_CONNECT_WEBHOOK_SECRET: isDeployed ? z.string().startsWith('whsec_') : z.string().optional(),
+  // Shared with the Ploi scheduler for /api/cron/<job> (DECISIONS D29). Without it, cron is refused.
+  CRON_SECRET: isDeployed ? z.string().min(32, 'must be at least 32 characters') : z.string().min(32).optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
 })

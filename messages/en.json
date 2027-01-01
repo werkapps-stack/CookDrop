@@ -85,7 +85,12 @@
     "codeExpiry": "Pick a day from today on, within 5 years.",
     "codeTaken": "You already have an active code with this name.",
     "codeFailed": "The code couldn't be created. Please try again.",
-    "codeInvalid": "This code doesn't work on this product any more. Reload the page to see the price."
+    "codeInvalid": "This code doesn't work on this product any more. Reload the page to see the price.",
+    "reviewRating": "Choose 1 to 5 stars.",
+    "reviewTooLong": "Keep it under 500 characters.",
+    "reviewNotYet": "Open a few recipes first, then tell others what you think.",
+    "replyEmpty": "Write a reply first.",
+    "replyDone": "This review already has your reply."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -252,6 +257,31 @@
       "preview": "We'll look at it and get back to you",
       "heading": "We received your report",
       "body": "Thank you for reporting {url}. We'll review it and tell you what we decided."
+    },
+    "newSale": {
+      "subject": "New sale: {title} for {amount}",
+      "preview": "Someone just bought {title}",
+      "heading": "You made a sale!",
+      "body": "Someone just bought {title} for {amount}. Your earnings and all your sales are on your Sales page.",
+      "button": "See my sales",
+      "ignore": "You can turn these emails off on your Sales page."
+    },
+    "payoutReminder": {
+      "subject": "Set up payouts to start selling",
+      "preview": "One step left before you can sell your cookbooks",
+      "heading": "One step left before you can sell",
+      "body": "Hi {name}, connect payouts with Stripe so you can publish your cookbooks and get paid. It takes about 5 minutes on your phone.",
+      "button": "Set up payouts",
+      "ignore": "Already done? Then you can ignore this email."
+    },
+    "newRecipes": {
+      "subject": "New in {vault}: {count, plural, one {# recipe} other {# recipes}}",
+      "preview": "{count, plural, one {A new recipe is} other {# new recipes are}} waiting in {vault}",
+      "heading": "New recipes in {vault}",
+      "body": "{creator} added {count, plural, one {a new recipe} other {# new recipes}} to {vault}: {titles}.",
+      "andMore": "{titles} and {count} more",
+      "button": "Start cooking",
+      "ignore": "You get this email because you subscribe to {vault}. You can cancel any time from your account."
     }
   },
   "units": {
@@ -657,6 +687,13 @@
       },
       "resolve": "Resolved",
       "dismiss": "Dismiss"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "none": "No reviews yet.",
+      "hidden": "Hidden",
+      "hide": "Hide",
+      "show": "Show again"
     }
   },
   "legal": {
@@ -981,6 +1018,35 @@
       "refunded": "Refunded",
       "earnings": "Your earnings",
       "status": "Status"
-    }
+    },
+    "reviews": "Reviews",
+    "saleEmailsOn": "We email you about each sale.",
+    "saleEmailsOff": "Sale emails are off.",
+    "saleEmailsTurnOff": "Turn off",
+    "saleEmailsTurnOn": "Turn on"
+  },
+  "reviews": {
+    "title": "Reviews",
+    "average": "Rated {average} out of 5",
+    "count": "({count, plural, one {# review} other {# reviews}})",
+    "rating": "{rating, plural, one {# star} other {# stars}} out of 5",
+    "verifiedBuyer": "Verified buyer",
+    "replyFrom": "Reply from {name}",
+    "rateIt": "How was it?",
+    "yourReview": "Your review",
+    "comment": "Comment (optional)",
+    "commentHint": "Shown on the cookbook page as “Verified buyer”, without your name. Up to {max} characters.",
+    "submit": "Post review",
+    "update": "Update review",
+    "saved": "Thanks! Your review is saved.",
+    "openFirst": "Open {needed, plural, one {# recipe} other {# recipes}} to leave a review ({opened} of {needed} so far).",
+    "studioTitle": "Reviews",
+    "emptyTitle": "No reviews yet",
+    "emptyBody": "Buyers can rate a cookbook after opening 3 of its recipes. Their reviews show up here.",
+    "hiddenByCookdrop": "Hidden by Cookdrop",
+    "reply": "Your reply",
+    "replyHint": "Shown under the review. You can reply once and can't edit it later.",
+    "sendReply": "Post reply",
+    "yourReply": "Your reply"
   }
 }

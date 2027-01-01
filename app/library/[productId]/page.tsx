@@ -5,10 +5,12 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PageSkeleton } from '@/components/page-shell'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
+import { ReviewForm } from '@/components/reviews/review-form'
 import { Brand } from '@/components/storefront/brand'
 import { RecipeGrid } from '@/components/vault/recipe-grid'
 import { RecipeSearch } from '@/components/vault/recipe-search'
 import { getLibraryProduct, searchRecipes } from '@/lib/dal/library'
+import { getReviewState } from '@/lib/dal/reviews'
 import { requireViewer } from '@/lib/dal/viewer'
 import { parseSearchFilters } from '@/lib/schemas/search'
 import { LibraryHeader } from '../header'
@@ -33,8 +35,9 @@ async function LibraryProduct({ params, searchParams }: Props) {
   const viewer = await requireViewer(`/library/${encodeURIComponent(productId)}`)
   const product = z.uuid().safeParse(productId).success ? await getLibraryProduct(viewer.id, productId) : null
   if (!product) notFound()
-  const [found, t] = await Promise.all([
+  const [found, reviewState, t] = await Promise.all([
     searchRecipes(viewer.id, parseSearchFilters(await searchParams), product.id),
+    getReviewState(viewer.id, product.id),
     getTranslations(),
   ])
 
@@ -60,6 +63,15 @@ async function LibraryProduct({ params, searchParams }: Props) {
           <div className="flex flex-col gap-6 px-4 sm:px-0">
             {found.total > 1 && <RecipeSearch diets={found.diets} tags={found.tags} />}
             <RecipeGrid recipes={found.results} />
+            {reviewState.canReview ? (
+              <ReviewForm productId={product.id} review={reviewState.review} />
+            ) : (
+              reviewState.needed > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {t('reviews.openFirst', { needed: reviewState.needed, opened: reviewState.opened })}
+                </p>
+              )
+            )}
           </div>
         </main>
       </Brand>

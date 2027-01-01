@@ -126,6 +126,29 @@ Part 1 built and tested automatically (2027-01-01): 418 unit/DB tests (26 new un
 
 **Manual run on cookdrop.app:** in `/studio/codes` create `TEST20` (20 %) for a cookbook; check the coupon appears in Stripe → Product catalogue → Coupons. Open the cookbook with `?code=test20`: the bar shows €15.20 for a €19 book. Buy with card `4242…` and a German address: Checkout shows the discount, VAT is 19 % of €15.20 (€2.43); the order in `/admin` shows the code; the transfer equals `creator_amount`. `/studio/sales` today: 1 sale, €15.20 gross, earnings equal to the order's creator amount; the CSV has the same row. Stop the code: the page shows the normal price again and the coupon is gone from Stripe.
 
+### Part 2: reviews and creator emails (decisions logged as D29)
+
+- **Reviews:** a buyer with open access who has opened 3 of the product's recipes (fewer if it has fewer) rates it 1–5 with an optional comment (500 characters) from the product in `/library`. One review per buyer and product; sending again updates it. 10 per day per buyer (spec). Shown as "Verified buyer", never a name or email.
+- **Product page:** average and count, and the 10 latest visible reviews with the creator's reply. Cached per product (`reviews:<id>` tag), cleared by every review change and by account deletion.
+- **Creator reply** at `/studio/reviews` (linked from Sales): once per review, 500 characters, not editable. Hidden reviews show there as hidden.
+- **Admin:** `/admin/reviews`, latest 100, hide and show again. Hidden reviews leave the page and the average.
+- **"New sale"** to the creator when an order becomes paid (renewals too: every sale, per spec), with the amount paid, unless they turned it off. The switch sits on `/studio/sales`.
+- **"Payouts not set up"** once, to creators whose payouts aren't ready 24 h after sign-up (not older than 14 days, so old test accounts aren't mailed). Cron job `payout-reminders`, hourly.
+- **"New recipes added"**: `product_recipes.announced_at`. The weekly cron job `new-recipes` claims recipes that are published, in a published vault and not yet announced, marks them announced, then emails the vault's subscribers (open access) one email per vault with the titles. Existing rows are marked announced by the migration; saving a product keeps the mark. "At most weekly" = the job runs weekly.
+- **Claim first, then send** for both jobs: a crash mid-run may skip an email but never sends one twice.
+- **`/api/cron/[job]`:** GET with `Authorization: Bearer $CRON_SECRET` (compared in constant time), 404 for unknown jobs. `CRON_SECRET` is required in production (32+ characters).
+- **Fix on the way:** the welcome email was sent after the creator's transfer; if the transfer had to be retried, the welcome was never sent. It now goes first.
+
+**Files:** migration `0010_m7_reviews`; `lib/schemas/review.ts`; `lib/dal/reviews.ts`; `lib/jobs.ts` (the two cron jobs); `lib/cron.ts` (secret check); `app/api/cron/[job]/route.ts`; `app/actions/reviews.ts` (buyer); `app/studio/(app)/reviews/`; `app/admin/reviews/`; `components/reviews/`; emails in `lib/checkout.ts` and `lib/jobs.ts`.
+
+**Tests:** unit (secret check, review input); DB (eligibility, one review per buyer, reply once and only by the owner, hidden reviews leave the page, admin only; both jobs send once and only to the right people, announced marks survive a product save; the sale email with the switch on and off); E2E (a buyer reviews after 3 opens, it shows on the product page, the creator replies, an admin hides it; cron without the secret is refused).
+
+Part 2 built and tested automatically (2027-01-01): 438 unit/DB tests (new: cron secret and review input; reviews (eligibility, one per buyer, reply once, hiding, admin only); both jobs (once, right people, drafts and suspended creators skipped, marks kept on save); "New sale" on and off, and welcome plus "New sale" surviving a transfer retry); E2E 72/72 on both profiles (buyer reviews → product page → creator reply → admin hides; cron refuses without the secret). Screens checked at 375 px.
+
+**Before deploying part 2:** set `CRON_SECRET` in the server `.env` and add the two Ploi scheduler jobs (docs/DEPLOY.md §7). The deploy runs migration `0010_m7_reviews`.
+
+**Manual run on cookdrop.app:** buy a cookbook (test card), open 3 of its recipes, rate it in `/library`: the review shows on the product page as "Verified buyer". As the creator, reply in `/studio/reviews`; check the "New sale" email arrived and that "Turn off" on `/studio/sales` stops the next one. As admin, hide the review in `/admin/reviews`. Add a recipe to a published vault with a subscriber, then run the `new-recipes` job once from the Ploi scheduler ("Run now"): the subscriber gets one email listing it; a second run sends nothing.
+
 ## M6 Refunds, disputes, legal and launch readiness (built; manual acceptance pending)
 
 **Goal:** an admin can refund an order from `/admin`. Refunds and disputes, whether started here or in the Stripe Dashboard, take the creator's share back in proportion, and return it when a dispute is won. Access ends when a refund or a lost dispute is confirmed. The legal pages, data export and the "report this content" queue are in place before real money.

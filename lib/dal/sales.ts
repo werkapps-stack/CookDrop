@@ -1,6 +1,6 @@
 import 'server-only'
 import { and, desc, eq, gt, gte, inArray, isNotNull, sql } from 'drizzle-orm'
-import { entitlements, orders, productStats, products, recipeOpens, recipes } from '@/db/schema'
+import { creators, entitlements, orders, productStats, products, recipeOpens, recipes } from '@/db/schema'
 import { TIME_ZONE } from '@/lib/config'
 import { db } from '@/lib/db'
 import type { Owner } from './owner'
@@ -173,4 +173,9 @@ export async function countProductEvent(productId: string, event: 'views' | 'che
       target: [productStats.productId, productStats.day],
       set: { [event]: sql`${productStats[event]} + 1` },
     })
+}
+
+/** The "New sale" email switch (DECISIONS D29). */
+export async function setSaleEmails(owner: Owner, on: boolean) {
+  await db.update(creators).set({ notifyOnSale: on }).where(eq(creators.id, owner.id))
 }

@@ -76,7 +76,10 @@ describe('deleting an account', () => {
     await createDeletionToken(me.viewer)
 
     const result = await deleteAccount(me.viewer.id)
-    expect(result).toEqual({ ok: true, account: { email: me.viewer.email, creator: { id: me.id, handle: me.handle } } })
+    expect(result).toEqual({
+      ok: true,
+      account: { email: me.viewer.email, creator: { id: me.id, handle: me.handle }, reviewedProductIds: [] },
+    })
     expect(closeRecipientAccount).toHaveBeenCalledWith('acct_test_delete')
 
     expect(await db.select().from(user).where(eq(user.id, me.viewer.id))).toHaveLength(0)

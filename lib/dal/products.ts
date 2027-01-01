@@ -93,11 +93,22 @@ export async function saveProduct(owner: Owner, id: string | null, input: Produc
       productId = row!.id
     }
 
-    await tx.delete(productRecipes).where(eq(productRecipes.productId, productId))
+    // Rows are rewritten on every save; recipes that stay keep their "announced" mark (D29).
+    const removed = await tx
+      .delete(productRecipes)
+      .where(eq(productRecipes.productId, productId))
+      .returning({ recipeId: productRecipes.recipeId, announcedAt: productRecipes.announcedAt })
+    const announced = new Map(removed.map((r) => [r.recipeId, r.announcedAt]))
     if (items.length > 0) {
-      await tx
-        .insert(productRecipes)
-        .values(items.map((r, position) => ({ productId, recipeId: r.recipeId, isPreview: r.isPreview, position })))
+      await tx.insert(productRecipes).values(
+        items.map((r, position) => ({
+          productId,
+          recipeId: r.recipeId,
+          isPreview: r.isPreview,
+          position,
+          announcedAt: announced.get(r.recipeId) ?? null,
+        })),
+      )
     }
     return { ok: true, id: productId }
   })

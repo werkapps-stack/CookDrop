@@ -4,9 +4,10 @@ import * as Sentry from '@sentry/nextjs'
 import { refresh, updateTag } from 'next/cache'
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
-import { closeReport, getRefundableOrder, setCreatorFee, setCreatorStatus } from '@/lib/dal/admin'
+import { closeReport, getRefundableOrder, setCreatorFee, setCreatorStatus, setReviewHidden } from '@/lib/dal/admin'
 import { requireAdmin } from '@/lib/dal/viewer'
 import { closeReportSchema, creatorFeeSchema, creatorStatusSchema, refundSchema } from '@/lib/schemas/admin'
+import { reviewVisibilitySchema } from '@/lib/schemas/review'
 import { refundCharge } from '@/lib/stripe/refunds'
 
 /**
@@ -58,5 +59,15 @@ export async function updateReport(formData: FormData): Promise<void> {
   const parsed = closeReportSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return
   await closeReport(admin, parsed.data.reportId, parsed.data.status)
+  refresh()
+}
+
+/** Hides a review from the product page, or shows it again (DECISIONS D29). */
+export async function updateReviewVisibility(formData: FormData): Promise<void> {
+  const admin = await requireAdmin()
+  const parsed = reviewVisibilitySchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return
+  const productId = await setReviewHidden(admin, parsed.data.reviewId, parsed.data.hidden)
+  if (productId) updateTag(tags.reviews(productId))
   refresh()
 }

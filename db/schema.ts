@@ -227,6 +227,8 @@ export const productRecipes = pgTable(
       .references(() => recipes.id, { onDelete: 'cascade' }),
     position: integer().notNull().default(0),
     isPreview: boolean().notNull().default(false),
+    // Set once subscribers were told about this recipe ("New recipes added", DECISIONS D29).
+    announcedAt: timestamp({ withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.productId, t.recipeId] }), index().on(t.recipeId)],
 )
@@ -425,6 +427,37 @@ export const productStats = pgTable(
     checkouts: integer().notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.productId, t.day] })],
+)
+
+/**
+ * One rating per buyer and product (DECISIONS D29). Shown as "Verified buyer"; hidden ones leave the
+ * product page and its average. The creator replies once.
+ */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    buyerId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    rating: integer().notNull(),
+    body: text(),
+    isHidden: boolean().notNull().default(false),
+    creatorReply: text(),
+    repliedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique().on(t.buyerId, t.productId),
+    index().on(t.productId, t.createdAt),
+    check('reviews_rating_range', sql`${t.rating} between 1 and 5`),
+    check('reviews_body_length', sql`char_length(${t.body}) <= 500`),
+    check('reviews_reply_length', sql`char_length(${t.creatorReply}) <= 500`),
+  ],
 )
 
 // ── Infrastructure ──

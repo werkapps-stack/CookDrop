@@ -290,6 +290,23 @@ export async function getSubscriptionBuyer(subscriptionId: string) {
   return row ?? null
 }
 
+/** Who to tell about a sale and what to say: null when the creator turned "New sale" off or is gone (D29). */
+export async function getSaleNotice(orderId: string) {
+  const [row] = await db
+    .select({
+      email: user.email,
+      title: products.title,
+      amountTotal: orders.amountTotal,
+      currency: orders.currency,
+    })
+    .from(orders)
+    .innerJoin(creators, eq(creators.id, orders.creatorId))
+    .innerJoin(user, eq(user.id, creators.userId))
+    .innerJoin(products, eq(products.id, orders.productId))
+    .where(and(eq(orders.id, orderId), eq(creators.notifyOnSale, true)))
+  return row ?? null
+}
+
 /** What sending the creator's share needs. Null when the creator is gone (nothing to send to). */
 export async function getTransferInput(orderId: string) {
   const [row] = await db

@@ -252,6 +252,13 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Views and checkouts are daily counters** (`product_stats`), written after the response: a view when the buy bar renders for anyone but the creator (crawlers and link previewers skipped by user agent), a checkout when a Checkout Session is created. Nothing is stored about the visitor.
 - **Studio home** shows today, 7 and 30 days; the studio nav gains "Sales" (six items on phones).
 
+## D29 Reviews and creator emails (M7 part 2, 2027-01-01)
+
+- **Reviews** need open access and 3 opened recipes of that product (fewer if it has fewer). One per buyer and product; sending again updates it (the creator's reply stays). Shown as "Verified buyer" only. 10 per day per buyer. The creator replies once, no edits. Admins hide and unhide; hidden reviews leave the product page and its average. Reviews are deleted with the buyer's account and included in their data download.
+- **"New sale"** goes to the creator each time an order becomes paid (renewals too), showing the amount paid; earnings are on the Sales page. A switch on `/studio/sales` turns it off (`creators.notify_on_sale`).
+- **Cron jobs** (`/api/cron/[job]`, Bearer `CRON_SECRET`, Ploi scheduler): `payout-reminders` hourly (once per creator, 24 h to 14 days after sign-up, payouts not ready, not suspended); `new-recipes` weekly (recipes newly published in a published vault, one email per vault to subscribers with open access). Both mark rows before sending, so a failure skips an email rather than sending it twice. "New recipes" uses `product_recipes.announced_at`, preserved when a product is saved; rows from before the migration count as announced.
+- **The welcome email is sent before the creator's transfer** so a transfer retry can't lose it (it was only sent on the call that marked the order paid).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

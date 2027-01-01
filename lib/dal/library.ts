@@ -11,7 +11,7 @@ import type { SearchFilters } from '@/lib/schemas/search'
  * Open: active, or past due while Stripe retries the card, and inside the paid period
  * (subscriptions; one-off cookbooks have no period end).
  */
-const isOpen = and(
+export const isOpen = and(
   inArray(entitlements.status, ['active', 'past_due']),
   or(isNull(entitlements.currentPeriodEnd), gt(entitlements.currentPeriodEnd, sql`now()`)),
 )

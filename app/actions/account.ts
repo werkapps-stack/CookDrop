@@ -81,11 +81,12 @@ export async function confirmAccountDeletion(token: string): Promise<ActionResul
   if (!result.ok) return result
 
   if (result.account) {
-    const { email, creator } = result.account
+    const { email, creator, reviewedProductIds } = result.account
     if (creator) {
       updateTag(tags.creator(creator.id))
       updateTag(tags.handle(creator.handle))
     }
+    for (const productId of reviewedProductIds) updateTag(tags.reviews(productId))
     const t = await getTranslations({ locale: 'en', namespace: 'email.deleted' })
     await sendEmail({
       to: email,

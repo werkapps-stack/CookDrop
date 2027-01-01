@@ -11,6 +11,7 @@ const SECTIONS = [
   { key: 'orders', href: '/admin/orders' },
   { key: 'creators', href: '/admin/creators' },
   { key: 'reports', href: '/admin/reports' },
+  { key: 'reviews', href: '/admin/reviews' },
 ] as const
 
 const linkStyle =

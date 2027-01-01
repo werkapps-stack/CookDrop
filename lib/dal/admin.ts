@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { contentReports, creators, orders, productRecipes, products, recipeOpens, user } from '@/db/schema'
+import { contentReports, creators, orders, productRecipes, products, recipeOpens, reviews, user } from '@/db/schema'
 import { db } from '@/lib/db'
 import type { OrderFilters } from '@/lib/schemas/admin'
 import type { Viewer } from './viewer'
@@ -235,4 +235,41 @@ export async function closeReport(admin: Viewer, reportId: string, status: 'reso
     .update(contentReports)
     .set({ status, closedAt: new Date() })
     .where(and(eq(contentReports.id, reportId), eq(contentReports.status, 'open')))
+}
+
+// ── Reviews (DECISIONS D29) ──
+
+/** The latest 100 reviews, with where they are and who wrote them. */
+export async function listReviews(admin: Viewer) {
+  assertAdmin(admin)
+  return db
+    .select({
+      id: reviews.id,
+      rating: reviews.rating,
+      body: reviews.body,
+      creatorReply: reviews.creatorReply,
+      isHidden: reviews.isHidden,
+      createdAt: reviews.createdAt,
+      productTitle: products.title,
+      productSlug: products.slug,
+      handle: creators.handle,
+      buyerEmail: user.email,
+    })
+    .from(reviews)
+    .innerJoin(products, eq(products.id, reviews.productId))
+    .innerJoin(creators, eq(creators.id, products.creatorId))
+    .innerJoin(user, eq(user.id, reviews.buyerId))
+    .orderBy(desc(reviews.createdAt))
+    .limit(100)
+}
+
+/** Hides a review or shows it again. Returns its product (for the cache tag), or null. */
+export async function setReviewHidden(admin: Viewer, reviewId: string, hidden: boolean): Promise<string | null> {
+  assertAdmin(admin)
+  const [row] = await db
+    .update(reviews)
+    .set({ isHidden: hidden })
+    .where(eq(reviews.id, reviewId))
+    .returning({ productId: reviews.productId })
+  return row?.productId ?? null
 }

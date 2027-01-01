@@ -7,4 +7,6 @@ export const tags = {
   creator: (creatorId: string) => `creator:${creatorId}`,
   /** A handle's lookup, including "not found", so a newly claimed handle goes live at once. */
   handle: (handle: string) => `handle:${handle.toLowerCase()}`,
+  /** A product's visible reviews (D29): changed by buyers, the creator's reply and admins. */
+  reviews: (productId: string) => `reviews:${productId}`,
 }

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { entitlements, orders, stripeEvents, user } from '@/db/schema'
+import { creators, entitlements, orders, stripeEvents, user } from '@/db/schema'
 import { hasEntitlement } from '@/lib/dal/library'
 import { claimCheckoutSignIn, getCheckoutResult } from '@/lib/dal/orders'
 import { db } from '@/lib/db'
@@ -32,12 +32,21 @@ const refundsMock = vi.hoisted(() => ({
   refundCharge: vi.fn(),
 }))
 vi.mock('@/lib/stripe/refunds', () => refundsMock)
+const mail = vi.hoisted(() => ({ sendEmail: vi.fn() }))
+vi.mock('@/lib/email', () => mail)
+// Keys and values instead of the English text: enough to see what went into each email.
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string, values?: Record<string, unknown>) =>
+    [key, ...Object.values(values ?? {})].join(' '),
+}))
 const { POST } = await import('@/app/api/stripe/webhook/route')
 
 const signer = new Stripe('sk_test_unused')
 const uid = () => crypto.randomUUID().replaceAll('-', '')
 
 beforeEach(() => {
+  mail.sendEmail.mockReset()
+  mail.sendEmail.mockResolvedValue(undefined)
   stripeMock.readCheckout.mockReset()
   stripeMock.readCheckout.mockImplementation(async (id: string) => stripeMock.facts.get(id))
   stripeMock.transferToCreator.mockReset()
@@ -308,6 +317,24 @@ describe('checkout webhook', () => {
     expect(stripeMock.transferToCreator).toHaveBeenCalledWith(expect.objectContaining({ amount: 1387 }))
     expect(refundsMock.settleCreatorShare).toHaveBeenCalledWith(expect.objectContaining({ target: 1022 }))
     expect(await orderFor(facts.sessionId)).toMatchObject({ status: 'partially_refunded', creatorAmountReversed: 365 })
+  })
+
+  it('sends the welcome and "New sale" once, even when the transfer has to be retried (D29)', async () => {
+    const { facts, creator } = await sale({ stripeFee: null })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(500)
+    stripeMock.facts.set(facts.sessionId, { ...facts, stripeFee: 50 })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(200)
+    expect(mail.sendEmail.mock.calls.map(([m]) => m.to).sort()).toEqual([creator.viewer.email, facts.email].sort())
+    const notice = mail.sendEmail.mock.calls.find(([m]) => m.to === creator.viewer.email)![0]
+    expect(notice.subject).toContain('€19')
+    expect(notice.text).toContain('/studio/sales')
+  })
+
+  it('sends no "New sale" when the creator turned it off', async () => {
+    const { facts, creator } = await sale()
+    await db.update(creators).set({ notifyOnSale: false }).where(eq(creators.id, creator.id))
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(200)
+    expect(mail.sendEmail.mock.calls.map(([m]) => m.to)).toEqual([facts.email])
   })
 
   it('retries while Stripe has no fee for the charge yet', async () => {

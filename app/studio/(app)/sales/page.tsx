@@ -18,6 +18,7 @@ import {
   type Period,
 } from '@/lib/dal/sales'
 import { formatPrice } from '@/lib/format'
+import { setSaleEmailsAction } from './actions'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('sales'))('title') }
@@ -53,6 +54,9 @@ async function Sales() {
       <Link href="/studio/codes" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
         {t('codes')}
       </Link>
+      <Link href="/studio/reviews" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+        {t('reviews')}
+      </Link>
       {main && (
         <a href="/studio/sales/export" download className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           {t('export')}
@@ -65,6 +69,13 @@ async function Sales() {
     <StudioPage wide>
       <PageHeader title={t('title')} />
       {actions}
+      <form action={setSaleEmailsAction} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <input type="hidden" name="on" value={String(!creator.notifyOnSale)} />
+        <span className="text-muted-foreground">{t(creator.notifyOnSale ? 'saleEmailsOn' : 'saleEmailsOff')}</span>
+        <button type="submit" className="min-h-11 font-medium text-primary underline underline-offset-4">
+          {t(creator.notifyOnSale ? 'saleEmailsTurnOff' : 'saleEmailsTurnOn')}
+        </button>
+      </form>
       {!main ? (
         <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (

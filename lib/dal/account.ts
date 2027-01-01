@@ -9,6 +9,7 @@ import {
   products,
   recipeOpens,
   recipes,
+  reviews,
   shoppingListItems,
   uploads,
   user,
@@ -56,7 +57,12 @@ export async function deletionTokenUser(token: string): Promise<string | null> {
   return row?.userId ?? null
 }
 
-export type DeletedAccount = { email: string; creator: { id: string; handle: string } | null }
+export type DeletedAccount = {
+  email: string
+  creator: { id: string; handle: string } | null
+  /** Products whose public reviews lose this user's review (their cache is cleared). */
+  reviewedProductIds: string[]
+}
 export type DeleteAccountResult =
   { ok: true; account: DeletedAccount | null } | { ok: false; error: 'payoutsOpen' | 'subscriptionsOpen' }
 
@@ -115,6 +121,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     }
   }
 
+  const reviewed = await db.select({ productId: reviews.productId }).from(reviews).where(eq(reviews.buyerId, userId))
+
   await db.transaction(async (tx) => {
     if (creator) {
       // Record every file the creator uses (some predate upload tracking), so the purge below
@@ -144,7 +152,11 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   )
   return {
     ok: true,
-    account: { email: owner.email, creator: creator ? { id: creator.id, handle: creator.handle } : null },
+    account: {
+      email: owner.email,
+      creator: creator ? { id: creator.id, handle: creator.handle } : null,
+      reviewedProductIds: reviewed.map((r) => r.productId),
+    },
   }
 }
 
@@ -186,64 +198,78 @@ export async function exportUserData(userId: string) {
     createdAt: orders.createdAt,
     paidAt: orders.paidAt,
   }
-  const [purchases, access, favourites, opens, shoppingList, ownRecipes, ownProducts, sales] = await Promise.all([
-    db
-      .select({ ...orderFields, country: orders.buyerCountry, withdrawalWaiverAt: orders.withdrawalWaiverAt })
-      .from(orders)
-      .leftJoin(products, eq(products.id, orders.productId))
-      .where(eq(orders.buyerId, userId))
-      .orderBy(asc(orders.createdAt)),
-    db
-      .select({
-        product: products.title,
-        status: entitlements.status,
-        currentPeriodEnd: entitlements.currentPeriodEnd,
-        createdAt: entitlements.createdAt,
-      })
-      .from(entitlements)
-      .innerJoin(products, eq(products.id, entitlements.productId))
-      .where(eq(entitlements.buyerId, userId)),
-    db
-      .select({ recipe: recipes.title, createdAt: favorites.createdAt })
-      .from(favorites)
-      .innerJoin(recipes, eq(recipes.id, favorites.recipeId))
-      .where(eq(favorites.buyerId, userId)),
-    db
-      .select({
-        recipe: recipes.title,
-        firstOpenedAt: recipeOpens.firstOpenedAt,
-        lastOpenedAt: recipeOpens.lastOpenedAt,
-      })
-      .from(recipeOpens)
-      .innerJoin(recipes, eq(recipes.id, recipeOpens.recipeId))
-      .where(eq(recipeOpens.buyerId, userId)),
-    db
-      .select({
-        item: shoppingListItems.item,
-        amount: shoppingListItems.amount,
-        unit: shoppingListItems.unit,
-        checked: shoppingListItems.checked,
-        createdAt: shoppingListItems.createdAt,
-      })
-      .from(shoppingListItems)
-      .where(eq(shoppingListItems.buyerId, userId)),
-    creator ? db.select().from(recipes).where(eq(recipes.creatorId, creator.id)) : [],
-    creator ? db.select().from(products).where(eq(products.creatorId, creator.id)) : [],
-    creator
-      ? db
-          .select({
-            ...orderFields,
-            platformFee: orders.platformFeeAmount,
-            stripeFee: orders.stripeFeeAmount,
-            creatorAmount: orders.creatorAmount,
-            creatorAmountReversed: orders.creatorAmountReversed,
-          })
-          .from(orders)
-          .leftJoin(products, eq(products.id, orders.productId))
-          .where(eq(orders.creatorId, creator.id))
-          .orderBy(desc(orders.createdAt))
-      : [],
-  ])
+  const [purchases, access, favourites, opens, shoppingList, ownReviews, ownRecipes, ownProducts, sales] =
+    await Promise.all([
+      db
+        .select({ ...orderFields, country: orders.buyerCountry, withdrawalWaiverAt: orders.withdrawalWaiverAt })
+        .from(orders)
+        .leftJoin(products, eq(products.id, orders.productId))
+        .where(eq(orders.buyerId, userId))
+        .orderBy(asc(orders.createdAt)),
+      db
+        .select({
+          product: products.title,
+          status: entitlements.status,
+          currentPeriodEnd: entitlements.currentPeriodEnd,
+          createdAt: entitlements.createdAt,
+        })
+        .from(entitlements)
+        .innerJoin(products, eq(products.id, entitlements.productId))
+        .where(eq(entitlements.buyerId, userId)),
+      db
+        .select({ recipe: recipes.title, createdAt: favorites.createdAt })
+        .from(favorites)
+        .innerJoin(recipes, eq(recipes.id, favorites.recipeId))
+        .where(eq(favorites.buyerId, userId)),
+      db
+        .select({
+          recipe: recipes.title,
+          firstOpenedAt: recipeOpens.firstOpenedAt,
+          lastOpenedAt: recipeOpens.lastOpenedAt,
+        })
+        .from(recipeOpens)
+        .innerJoin(recipes, eq(recipes.id, recipeOpens.recipeId))
+        .where(eq(recipeOpens.buyerId, userId)),
+      db
+        .select({
+          item: shoppingListItems.item,
+          amount: shoppingListItems.amount,
+          unit: shoppingListItems.unit,
+          checked: shoppingListItems.checked,
+          createdAt: shoppingListItems.createdAt,
+        })
+        .from(shoppingListItems)
+        .where(eq(shoppingListItems.buyerId, userId)),
+      db
+        .select({
+          product: products.title,
+          rating: reviews.rating,
+          body: reviews.body,
+          isHidden: reviews.isHidden,
+          creatorReply: reviews.creatorReply,
+          createdAt: reviews.createdAt,
+          updatedAt: reviews.updatedAt,
+        })
+        .from(reviews)
+        .innerJoin(products, eq(products.id, reviews.productId))
+        .where(eq(reviews.buyerId, userId)),
+      creator ? db.select().from(recipes).where(eq(recipes.creatorId, creator.id)) : [],
+      creator ? db.select().from(products).where(eq(products.creatorId, creator.id)) : [],
+      creator
+        ? db
+            .select({
+              ...orderFields,
+              platformFee: orders.platformFeeAmount,
+              stripeFee: orders.stripeFeeAmount,
+              creatorAmount: orders.creatorAmount,
+              creatorAmountReversed: orders.creatorAmountReversed,
+            })
+            .from(orders)
+            .leftJoin(products, eq(products.id, orders.productId))
+            .where(eq(orders.creatorId, creator.id))
+            .orderBy(desc(orders.createdAt))
+        : [],
+    ])
   return {
     account,
     purchases,
@@ -251,6 +277,7 @@ export async function exportUserData(userId: string) {
     favourites,
     recipeOpens: opens,
     shoppingList,
+    reviews: ownReviews,
     ...(creator ? { creator, recipes: ownRecipes, products: ownProducts, sales } : {}),
   }
 }
