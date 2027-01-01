@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { SiteHeader } from '@/components/page-shell'
 import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { StatusBadge } from '@/components/order-status'
 
 const SECTIONS = [
   { key: 'overview', href: '/admin' },
@@ -46,25 +47,6 @@ export async function AdminShell({
         {children}
       </main>
     </>
-  )
-}
-
-export const statusStyle: Record<string, string> = {
-  paid: 'bg-success/10 text-success',
-  pending: 'bg-muted text-muted-foreground',
-  failed: 'bg-muted text-muted-foreground',
-  partially_refunded: 'bg-muted text-foreground',
-  refunded: 'bg-muted text-foreground',
-  disputed: 'bg-destructive/10 text-destructive',
-  dispute_lost: 'bg-destructive/10 text-destructive',
-}
-
-export async function StatusBadge({ status }: { status: string }) {
-  const t = await getTranslations('admin.status')
-  return (
-    <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', statusStyle[status])}>
-      {t(status)}
-    </span>
   )
 }
 

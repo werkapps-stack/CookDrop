@@ -11,7 +11,10 @@ test('from the bio link to cook mode of a bought recipe in under 2 minutes', asy
   await page.goto(`/@${sale.handle}`)
   await page.getByRole('link', { name: /Winter Pot/ }).click()
   await page.getByRole('link', { name: 'Open in your library' }).click()
-  await page.getByRole('link', { name: /Bought stew/ }).click()
+  // The cookbook page links to the same recipe (as a preview) and can still be on screen while the
+  // library loads: wait for the library, then take its link, which opens /r/<id>.
+  await expect(page).toHaveURL(/\/library\//)
+  await page.locator('a[href^="/r/"]', { hasText: 'Bought stew' }).click()
   await page.getByRole('link', { name: 'Start cooking' }).click()
   await expect(page.getByText('1 of 2')).toBeVisible()
   expect(Date.now() - started).toBeLessThan(120_000)

@@ -44,10 +44,18 @@ async function Products() {
       {tCommon('new')}
     </Link>
   )
+  const headerActions = (
+    <div className="flex items-center gap-2">
+      <Link href="/studio/codes" className={buttonVariants({ variant: 'ghost' })}>
+        {t('codes')}
+      </Link>
+      {newButton}
+    </div>
+  )
 
   return (
     <StudioPage>
-      <PageHeader title={t('title')} action={newButton} />
+      <PageHeader title={t('title')} action={headerActions} />
       {list.length === 0 ? (
         <EmptyState title={t('emptyTitle')} body={t('emptyBody')} action={newButton} />
       ) : (

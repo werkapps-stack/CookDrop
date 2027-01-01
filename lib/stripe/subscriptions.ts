@@ -1,6 +1,6 @@
 import 'server-only'
 import type Stripe from 'stripe'
-import { chargeOf, idOf, readPaymentIntent, waiverOf, type CheckoutFacts } from './checkout'
+import { chargeOf, codeOf, idOf, readPaymentIntent, waiverOf, type CheckoutFacts } from './checkout'
 import { stripe } from './client'
 
 /** Stripe calls for vault subscriptions (spec: Stripe integration § 4, 5, 7; DECISIONS D24). */
@@ -25,6 +25,7 @@ export async function readInvoice(invoiceId: string, sessionId: string | null): 
   const payment = inv.payments?.data.find((p) => p.status === 'paid')
   const intentId = idOf(payment?.payment.payment_intent)
   const { chargeId, fee } = chargeOf(intentId ? await readPaymentIntent(intentId) : null, inv.currency)
+  const amountDiscount = sum(inv.total_discount_amounts)
   const periodEnd = Math.max(0, ...inv.lines.data.map((line) => line.period.end))
 
   return {
@@ -38,9 +39,10 @@ export async function readInvoice(invoiceId: string, sessionId: string | null): 
     customerId: idOf(inv.customer),
     currency: inv.currency,
     amountSubtotal: inv.subtotal,
-    amountDiscount: sum(inv.total_discount_amounts),
+    amountDiscount,
     amountTax: sum(inv.total_taxes),
     amountTotal: inv.total,
+    discountCode: codeOf(metadata, amountDiscount),
     paymentIntentId: intentId,
     chargeId,
     stripeFee: inv.total === 0 ? 0 : fee,

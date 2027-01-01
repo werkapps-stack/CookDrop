@@ -70,3 +70,14 @@ export function orderStatusAfter({
 
 /** Dispute statuses that leave the order as it was (won, inquiry closed, prevented). */
 const CLOSED_DISPUTES = new Set(['won', 'warning_closed', 'prevented'])
+
+/** Stripe's smallest charge in EUR. A discounted price must be 0 or at least this (D28). */
+export const MIN_CHARGE_CENTS = 50
+
+/** What the buyer pays after a percent-off code, rounded like Stripe (VAT stays included). */
+export function priceAfterDiscount(priceCents: number, percentOff: number): number {
+  return priceCents - Math.round((priceCents * percentOff) / 100)
+}
+
+/** Stripe can charge it: free, or at least the minimum charge. */
+export const isChargeable = (cents: number) => cents === 0 || cents >= MIN_CHARGE_CENTS

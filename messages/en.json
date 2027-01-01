@@ -78,7 +78,14 @@
     "reportReason": "Choose what's wrong.",
     "reportDetails": "Explain the problem in 10 to 2,000 characters.",
     "reportName": "Enter your name.",
-    "reportGoodFaith": "Tick the box to confirm."
+    "reportGoodFaith": "Tick the box to confirm.",
+    "codeFormat": "Use 3–20 letters, numbers, - or _.",
+    "codePercent": "Enter a whole number from 1 to 100.",
+    "codeMax": "Enter a whole number of at least 1, or leave it empty.",
+    "codeExpiry": "Pick a day from today on, within 5 years.",
+    "codeTaken": "You already have an active code with this name.",
+    "codeFailed": "The code couldn't be created. Please try again.",
+    "codeInvalid": "This code doesn't work on this product any more. Reload the page to see the price."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -132,17 +139,19 @@
       "recipes": "Recipes",
       "products": "Products",
       "profile": "Profile",
-      "payouts": "Payouts"
+      "payouts": "Payouts",
+      "sales": "Sales"
     },
     "viewStorefront": "View storefront",
     "quickActions": "Quick actions",
     "newRecipe": "New recipe",
     "newProduct": "New product",
-    "editProfile": "Edit profile",
     "payoutsCta": "Set up payouts",
     "payoutsFinish": "Finish payout setup",
     "payoutsSetupBody": "You can publish products once payouts are set up.",
-    "payoutsReview": "Stripe is checking your payout details."
+    "payoutsReview": "Stripe is checking your payout details.",
+    "newCode": "New discount code",
+    "allSales": "All sales"
   },
   "share": {
     "copy": "Copy link",
@@ -330,7 +339,8 @@
     "title": "Products",
     "emptyTitle": "No products yet",
     "emptyBody": "Bundle your recipes into a cookbook or a monthly club.",
-    "recipes": "{count, plural, one {# recipe} other {# recipes}}"
+    "recipes": "{count, plural, one {# recipe} other {# recipes}}",
+    "codes": "Codes"
   },
   "productEditor": {
     "type": "Type",
@@ -422,7 +432,13 @@
     "yourProduct": "This is your cookbook. Buyers see the buy button here.",
     "editInStudio": "Edit in studio",
     "unavailable": "Not for sale right now. Check back soon.",
-    "agreeTerms": "By buying you accept the <terms>terms</terms> and <privacy>privacy policy</privacy>."
+    "agreeTerms": "By buying you accept the <terms>terms</terms> and <privacy>privacy policy</privacy>.",
+    "haveCode": "Have a discount code?",
+    "codeLabel": "Discount code",
+    "applyCode": "Apply",
+    "codeApplied": "{code}: {percent}% off, was {was}",
+    "codeFirstPayment": "{code}: first payment {price}",
+    "codeNotValid": "That code doesn't work here. You'll pay the normal price."
   },
   "recipe": {
     "servings": "{count, plural, one {# serving} other {# servings}}",
@@ -551,15 +567,6 @@
   },
   "admin": {
     "nav": "Admin",
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "failed": "Failed",
-      "partially_refunded": "Partly refunded",
-      "refunded": "Refunded",
-      "disputed": "Disputed",
-      "dispute_lost": "Dispute lost"
-    },
     "overview": {
       "title": "Overview",
       "revenue": "Revenue",
@@ -893,5 +900,87 @@
     "send": "Send report",
     "sending": "Sending…",
     "sent": "Thank you. We've received your report and emailed you a confirmation. We'll look at it and get back to you."
+  },
+  "orderStatus": {
+    "pending": "Pending",
+    "paid": "Paid",
+    "failed": "Failed",
+    "partially_refunded": "Partly refunded",
+    "refunded": "Refunded",
+    "disputed": "Disputed",
+    "dispute_lost": "Dispute lost"
+  },
+  "codes": {
+    "title": "Discount codes",
+    "intro": "Share a code in a reel or story. Buyers get the discount with a link like …/your-cookbook?code=MARIE20, or by typing it on the cookbook page.",
+    "new": "New code",
+    "code": "Code",
+    "codeHint": "For example MARIE20. Capitals are added for you.",
+    "percentOff": "Percent off",
+    "appliesTo": "Works on",
+    "allProducts": "All your products",
+    "maxUses": "Maximum uses",
+    "lastDay": "Last day",
+    "optional": "Optional",
+    "subscriptionNote": "On a subscription, the discount applies to the first payment only. A code must leave the price at 0 or at least €0.50.",
+    "create": "Create code",
+    "created": "Code created.",
+    "active": "Active",
+    "stopped": "Stopped",
+    "summary": "{percent}% off · {product}",
+    "uses": "{uses, plural, =0 {Not used yet} one {Used once} other {Used # times}}",
+    "usesOf": "Used {uses} of {max}",
+    "until": "until {date}",
+    "linkHint": "Add ?code={code} to any of your cookbook links.",
+    "stop": "Stop code"
+  },
+  "sales": {
+    "title": "Sales",
+    "codes": "Discount codes",
+    "export": "Download CSV",
+    "emptyTitle": "No sales yet",
+    "emptyBody": "When someone buys, your sales and earnings show up here.",
+    "totals": "Totals in {currency}",
+    "period": {
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "all": "All time"
+    },
+    "earned": "earned",
+    "salesGross": "{count, plural, =0 {No sales} one {1 sale} other {# sales}} · {gross} gross",
+    "subscribers": "{count, plural, =0 {No active subscribers} one {1 active subscriber} other {# active subscribers}}",
+    "chartTitle": "Earnings per day, last 30 days",
+    "chartLabel": "Line chart of daily earnings over the last 30 days, highest day {max}.",
+    "chartTable": "Show as table",
+    "day": "Day",
+    "funnel": "Cookbook pages, last 30 days",
+    "funnelRow": "{views, plural, one {# view} other {# views}} → {checkouts, plural, one {# checkout} other {# checkouts}} → {sales, plural, one {# sale} other {# sales}}",
+    "funnelHint": "Checkouts are people who went on to payment. Subscription renewals are not counted as sales here.",
+    "topRecipes": "Top recipes",
+    "noOpens": "No buyer has opened a recipe yet.",
+    "buyersOpened": "{count, plural, one {1 buyer} other {# buyers}}",
+    "latest": "Latest {count} sales",
+    "deletedProduct": "Deleted product",
+    "total": "Total",
+    "tax": "VAT",
+    "platformFee": "Platform fee",
+    "stripeFee": "Stripe fee",
+    "earnings": "Your earnings",
+    "csv": {
+      "date": "Date",
+      "product": "Product",
+      "country": "Buyer country",
+      "currency": "Currency",
+      "total": "Total",
+      "discount": "Discount",
+      "code": "Code",
+      "tax": "VAT",
+      "platformFee": "Platform fee",
+      "stripeFee": "Stripe fee",
+      "refunded": "Refunded",
+      "earnings": "Your earnings",
+      "status": "Status"
+    }
   }
 }

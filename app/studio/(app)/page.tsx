@@ -9,6 +9,8 @@ import { ShareLink } from '@/components/share-link'
 import { buttonVariants } from '@/components/ui/button'
 import { APP_DOMAIN } from '@/lib/config'
 import { requireCreator } from '@/lib/dal/creators'
+import { getSalesSummary, PERIODS } from '@/lib/dal/sales'
+import { formatPrice } from '@/lib/format'
 import { storefrontUrl } from '@/lib/links'
 import { createRecipeAction } from '../actions'
 
@@ -24,10 +26,15 @@ export default function StudioHomePage() {
   )
 }
 
-/** Payout setup card until Stripe can pay the creator; sales stats arrive with orders (M4). */
+/** Link, payout setup until Stripe can pay the creator, sales for today, 7 and 30 days (D28). */
 async function StudioHome() {
   const { creator } = await requireCreator('/studio')
-  const t = await getTranslations('studio')
+  const [t, tSales, summary] = await Promise.all([
+    getTranslations('studio'),
+    getTranslations('sales'),
+    getSalesSummary(creator),
+  ])
+  const main = summary[0]
   return (
     <StudioPage>
       <PageHeader title={t('title')} action={<SignOutButton />} />
@@ -55,6 +62,34 @@ async function StudioHome() {
           </Link>
         </section>
       )}
+      {main && (
+        <section className="flex flex-col gap-3" aria-labelledby="sales-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="sales-heading" className="text-xl">
+              {tSales('title')}
+            </h2>
+            <Link href="/studio/sales" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+              {t('allSales')}
+            </Link>
+          </div>
+          <ul className="grid grid-cols-3 gap-3">
+            {(Object.keys(PERIODS) as Array<keyof typeof PERIODS>).map((period) => (
+              <li key={period} className="flex flex-col gap-0.5 rounded-xl bg-card p-3 shadow-card">
+                <p className="text-xs font-medium text-muted-foreground">{tSales(`period.${period}`)}</p>
+                <p className="text-lg font-semibold tabular-nums">
+                  {formatPrice(main[period].earnings, main.currency)}
+                </p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {tSales('salesGross', {
+                    count: main[period].sales,
+                    gross: formatPrice(main[period].gross, main.currency),
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl">{t('quickActions')}</h2>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -66,8 +101,8 @@ async function StudioHome() {
           <Link href="/studio/products/new" className={`${buttonVariants({ variant: 'outline', size: 'lg' })} w-full`}>
             {t('newProduct')}
           </Link>
-          <Link href="/studio/profile" className={`${buttonVariants({ variant: 'outline', size: 'lg' })} w-full`}>
-            {t('editProfile')}
+          <Link href="/studio/codes" className={`${buttonVariants({ variant: 'outline', size: 'lg' })} w-full`}>
+            {t('newCode')}
           </Link>
         </div>
       </section>

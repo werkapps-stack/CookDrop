@@ -242,6 +242,16 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Download my data** on `/account`: one JSON file with the account, purchases, access, favourites, opens, shopping list, and for creators their profile, recipes, products and sales (without buyer details). A GET route, rate limited, never cached.
 - **Backups:** their own AWS bucket and key (not the app's); the restore test is written out in DEPLOY § 6.
 
+## D28 Discount codes and the sales dashboard (M7 part 1, 2027-01-01)
+
+- **One Stripe Coupon per code, no Promotion Codes** (changes the spec). Promotion Code texts are unique across the platform account, so two creators couldn't both use `SUMMER20`. `discount_codes` holds the text (case-insensitive; unique among a creator's active codes, so a stopped code's text can be reused) and is the only gate: checkout applies `discounts: [{ coupon }]` only after the code is checked for this product. Stripe still enforces `max_redemptions` and `redeem_by`. No `applies_to` (inline prices make a new Stripe Product per session, D23) and no `allow_promotion_codes`.
+- **Buyers apply a code** with `?code=` or the "Have a code?" field on the product page (a plain GET form). The buy bar shows the new price; a code that doesn't work shows a note and the normal price; checkout checks it again and stores it on the order (`orders.discount_code`, only when a discount was given).
+- **Subscriptions: first payment only** (`duration: once`). **A discounted price must be 0 or at least €0.50**, Stripe's minimum charge (checked in the sandbox 2027-01-01). 100 % off gives a paid order of 0 and no transfer.
+- **Codes can't be edited, only stopped.** Stopping marks the row inactive (that alone stops it), then deletes the coupon in Stripe. Uses are counted from paid orders since the code was made.
+- **Sales dashboard** (`/studio/sales`): a sale is an order that was paid (paid, refunded in part or full, disputed, dispute lost), dated by `paid_at`, in Berlin days (`TIME_ZONE`). Gross = total − refunded; earnings = `creator_amount − creator_amount_reversed`. Cards for today, 7 days, 30 days, all time per currency; active subscribers; a 30-day earnings line in plain SVG with a table view; the latest 50 sales (no buyer details beyond country) and a CSV of all (formula-safe cells); top recipes by buyers who opened them; views → checkouts → sales per product for 30 days (first purchases only).
+- **Views and checkouts are daily counters** (`product_stats`), written after the response: a view when the buy bar renders for anyone but the creator (crawlers and link previewers skipped by user agent), a checkout when a Checkout Session is created. Nothing is stored about the visitor.
+- **Studio home** shows today, 7 and 30 days; the studio nav gains "Sales" (six items on phones).
+
 ## Open: needs the user
 
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).

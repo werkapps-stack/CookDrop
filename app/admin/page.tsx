@@ -6,7 +6,8 @@ import { PageSkeleton } from '@/components/page-shell'
 import { countOpenReports, getRevenue, listOrders } from '@/lib/dal/admin'
 import { requireAdmin } from '@/lib/dal/viewer'
 import { formatPrice } from '@/lib/format'
-import { AdminShell, OrderList, StatusBadge } from './admin-shell'
+import { StatusBadge } from '@/components/order-status'
+import { AdminShell, OrderList } from './admin-shell'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('admin.overview'))('title'), robots: { index: false } }

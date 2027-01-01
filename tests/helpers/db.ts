@@ -107,3 +107,15 @@ export async function makeAdmin(): Promise<string> {
     await sql.end()
   }
 }
+
+/** A creator's discount code, as the studio stores it after Stripe made the coupon (D28). */
+export async function seedCode(handle: string, code: string, percentOff: number) {
+  const sql = postgres(testEnv.DATABASE_URL, { max: 1 })
+  try {
+    await sql`
+      insert into discount_codes (creator_id, code, percent_off, stripe_coupon_id)
+      select id, ${code}, ${percentOff}, ${`coupon_e2e${crypto.randomUUID().slice(0, 8)}`} from creators where handle = ${handle}`
+  } finally {
+    await sql.end()
+  }
+}

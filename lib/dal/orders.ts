@@ -157,6 +157,7 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
         amountDiscount: facts.amountDiscount,
         amountTax: facts.amountTax,
         amountTotal: facts.amountTotal,
+        discountCode: facts.discountCode,
         currency: facts.currency,
         buyerCountry: facts.country,
         withdrawalWaiverAt: facts.waiverAt,

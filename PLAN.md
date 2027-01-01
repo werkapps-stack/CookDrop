@@ -57,7 +57,8 @@ docs/DEPLOY.md              Ploi setup and deploy script
 | M3 | `payouts_ready` flag; second webhook route |
 | M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23); one order per subscription invoice, Customer Portal per subscription moved here from M6 (D24) |
 | M6 | Waiver checkbox and Customer Portal already done in M4. Built in two parts (money, then legal and privacy). Also: test a backup restore |
-| M5, M7, M8 | As spec |
+| M7 | Discount codes use Stripe Coupons only, no Promotion Codes (D28). Built in three parts (money, reviews and email, AI import) |
+| M5, M8 | As spec |
 
 ---
 
@@ -77,7 +78,55 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
 
-## Current milestone: M6 Refunds, disputes, legal and launch readiness
+## Current milestone: M7 Creator growth tools
+
+**Goal:** creators grow sales on their own: discount codes they can drop into a reel (`?code=`), a sales dashboard whose totals match the orders table, reviews on product pages, the creator emails, and a pasted reel caption that becomes a recipe draft.
+
+Built in three parts. **Part 1 (money):** discount codes, sales dashboard, studio home stats. **Part 2 (trust and email):** reviews (buyers, creator reply, admin hide), "New sale", "Payouts not set up" and "New recipes added" emails with the cron route. **Part 3 (AI import):** caption → draft recipe with the Anthropic API; needs an `ANTHROPIC_API_KEY`.
+
+### Decisions for part 1 (logged as D28 in DECISIONS.md)
+
+- **One Stripe Coupon per code, no Promotion Codes** (changes the spec). Promotion Code texts must be unique across the whole platform account, so two creators couldn't both have `SUMMER20`. Our `discount_codes` table holds the text (case-insensitive, unique per creator) and is the only gate: the server checks the code, then passes `discounts: [{ coupon }]` to Checkout. Stripe still enforces the use limit and expiry on the coupon (`max_redemptions`, `redeem_by`).
+- **No `applies_to.products`:** our inline prices create a new Stripe Product per session (D23), so the product check is ours. **No `allow_promotion_codes`** either: Stripe's field would be useless without Promotion Codes.
+- **Buyers get a code two ways:** the link `?code=MARIE20` (from a reel) or a small "Have a code?" field on the product page, which reloads the page with `?code=`. The buy bar then shows "MARIE20: €15.20 instead of €19.00" and sends the code along; an unknown or expired code shows a short note and the normal price.
+- **Subscriptions: the code applies to the first payment only** (`duration: once`).
+- **A code must leave 0 or at least €0.50** (Stripe's minimum charge; checked in the sandbox on 2027-01-01). 100 % off works: the order is paid with 0 and no transfer.
+- **Creators can't edit a code**, only deactivate it (and make a new one). Deactivating marks it inactive in our table first (that alone stops it), then deletes the coupon in Stripe.
+- **The code is stored on the order** (`orders.discount_code`, spec) when a discount was given; uses shown in the studio are counted from orders.
+- **Sales dashboard at `/studio/sales`:** a sale is an order that was paid (paid, partly or fully refunded, disputed, dispute lost), dated by when it was paid, in `Europe/Berlin` days. Gross = total − refunded; earnings = `creator_amount − creator_amount_reversed`. Cards for today, 7 days, 30 days and all time; active subscribers now; a 30-day daily earnings chart drawn as plain SVG (no chart library); the last 50 sales with CSV export of all; top recipes by buyers who opened them; views → checkouts → sales per product for 30 days.
+- **Views and checkouts are daily counters** per product (`product_stats`), written after the response: a view when the buy bar renders for someone other than the creator (known bots and link previewers skipped), a checkout when a Checkout Session is created.
+- **Studio home** shows sales count, gross and earnings for today, 7 and 30 days, and gains "New discount code". The studio nav gains "Sales"; codes are reached from Sales, the products page and the home page.
+
+### Files (part 1)
+
+- **DB:** migration `0009_m7_codes_sales`: `discount_codes`, `orders.discount_code`, `product_stats`.
+- **Pure:** `lib/stripe/split.ts` gains `priceAfterDiscount()` and the minimum-charge rule; `lib/csv.ts` (escaping, spreadsheet-formula guard); `lib/dates.ts` (end of a day in Berlin).
+- **Stripe:** `lib/stripe/discounts.ts` (create and delete a coupon); `lib/stripe/checkout.ts` takes an optional coupon and reads the code back.
+- **DAL:** `lib/dal/discounts.ts` (own codes with uses, create, deactivate, find a code for checkout); `lib/dal/sales.ts` (summaries, chart, sales list and CSV rows, top recipes, funnel, counters).
+- **Pages:** `/studio/codes` (list, create, deactivate), `/studio/sales` (+ `/studio/sales/export`), studio home stats; product page "Have a code?" and the buy bar price.
+
+### Tests (part 1)
+
+- **Unit:** price after discount and the minimum charge, CSV escaping, code input rules, end of day in Berlin.
+- **DB (Stripe mocked):** codes are per creator and case-insensitive; inactive, expired, used-up, wrong-product and other creators' codes are refused; checkout stores the code on the order; dashboard totals equal sums over the orders table (with refunds and reversals); funnel counters; another creator's data never shows.
+- **E2E:** `?code=` shows the discounted price in the buy bar; a bad code shows the note; the sales page and CSV download work for a creator with sales.
+- **Manual (cookdrop.app):** create a 20 % code, buy with `?code=` from Germany: Stripe charges 80 % with VAT on the discounted price, the transfer equals `creator_amount`, `/studio/sales` totals match the order.
+
+### Acceptance (from spec)
+
+- [ ] A pasted caption becomes a reviewed recipe draft in under 15 seconds, with missing amounts flagged (part 3)
+- [ ] `?code=` pre-applies a discount and Stripe charges the discounted price with correct tax (part 1)
+- [ ] Dashboard totals match the orders table (part 1)
+
+Part 1 built and tested automatically (2027-01-01): 418 unit/DB tests (26 new unit: discount maths, code input, Berlin days, CSV; 8 new DB: codes, offers, use limits, dashboard totals against the orders table, funnel; 2 new webhook: code stored on the order, 100 % off without a transfer); E2E 68/68 on both profiles (new: `?code=` price and a bad code, sales page and CSV, codes page). Screens checked at 375 px. Stripe behaviour checked in the sandbox: a coupon on inline-price sessions in both modes, 100 % off, and the €0.50 minimum.
+
+**Fixed on the way:** the timed "bio link to cook mode" E2E test sometimes clicked the cookbook page's own preview link while the library was still loading (the desktop failures of the last two runs). It now waits for the library and clicks its `/r/<id>` link.
+
+**Before deploying part 1:** nothing new to set up; the deploy runs migration `0009_m7_codes_sales`.
+
+**Manual run on cookdrop.app:** in `/studio/codes` create `TEST20` (20 %) for a cookbook; check the coupon appears in Stripe → Product catalogue → Coupons. Open the cookbook with `?code=test20`: the bar shows €15.20 for a €19 book. Buy with card `4242…` and a German address: Checkout shows the discount, VAT is 19 % of €15.20 (€2.43); the order in `/admin` shows the code; the transfer equals `creator_amount`. `/studio/sales` today: 1 sale, €15.20 gross, earnings equal to the order's creator amount; the CSV has the same row. Stop the code: the page shows the normal price again and the coupon is gone from Stripe.
+
+## M6 Refunds, disputes, legal and launch readiness (built; manual acceptance pending)
 
 **Goal:** an admin can refund an order from `/admin`. Refunds and disputes, whether started here or in the Stripe Dashboard, take the creator's share back in proportion, and return it when a dispute is won. Access ends when a refund or a lost dispute is confirmed. The legal pages, data export and the "report this content" queue are in place before real money.
 

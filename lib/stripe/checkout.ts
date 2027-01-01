@@ -23,16 +23,25 @@ export type CheckoutInput = {
   handle: string
   buyer: { id: string; email: string; stripeCustomerId: string | null } | null
   waiverAt: Date
+  /** A creator's code, already checked against our table (D28). */
+  discount: { code: string; couponId: string } | null
 }
 
 /** A hosted Checkout page for one cookbook or vault subscription. Returns its URL. */
-export async function createCheckoutSession({ product, handle, buyer, waiverAt }: CheckoutInput): Promise<string> {
+export async function createCheckoutSession({
+  product,
+  handle,
+  buyer,
+  waiverAt,
+  discount,
+}: CheckoutInput): Promise<string> {
   const metadata = { product_id: product.id, creator_id: product.creatorId }
   // Kept on the session and, for subscriptions, on every invoice (renewals have no session).
   const purchase = {
     ...metadata,
     withdrawal_waiver_at: waiverAt.toISOString(),
     ...(buyer ? { buyer_id: buyer.id } : {}),
+    ...(discount ? { discount_code: discount.code } : {}),
   }
   const common = {
     line_items: [
@@ -53,6 +62,7 @@ export async function createCheckoutSession({ product, handle, buyer, waiverAt }
       ? { customer: buyer.stripeCustomerId, customer_update: { address: 'auto', name: 'auto' } }
       : { customer_email: buyer?.email }),
     client_reference_id: buyer?.id,
+    ...(discount ? { discounts: [{ coupon: discount.couponId }] } : {}),
     automatic_tax: { enabled: true, liability: { type: 'self' } },
     billing_address_collection: 'auto',
     // Charge in the product's currency, so the split and the transfer use one currency.
@@ -98,6 +108,8 @@ export type CheckoutFacts = {
   amountDiscount: number
   amountTax: number
   amountTotal: number
+  /** The creator's code, when it gave a discount on this payment. */
+  discountCode: string | null
   paymentIntentId: string | null
   chargeId: string | null
   /** Stripe's processing fee; null until the charge has a balance transaction. */
@@ -127,6 +139,10 @@ export function chargeOf(intent: Stripe.PaymentIntent | null, currency: string |
   return { chargeId: charge?.id ?? null, fee: balance?.fee ?? null }
 }
 
+/** The code from our metadata, only when Stripe actually took money off (D28). */
+export const codeOf = (metadata: Stripe.Metadata | null | undefined, amountDiscount: number) =>
+  amountDiscount > 0 ? (metadata?.discount_code ?? null) : null
+
 export function waiverOf(metadata: Stripe.Metadata | null | undefined): Date | null {
   const waiver = metadata?.withdrawal_waiver_at ? new Date(metadata.withdrawal_waiver_at) : null
   return waiver && !Number.isNaN(waiver.getTime()) ? waiver : null
@@ -151,6 +167,7 @@ export async function readCheckout(sessionId: string): Promise<CheckoutFacts> {
     amountDiscount: s.total_details?.amount_discount ?? 0,
     amountTax: s.total_details?.amount_tax ?? 0,
     amountTotal: s.amount_total ?? 0,
+    discountCode: codeOf(s.metadata, s.total_details?.amount_discount ?? 0),
     paymentIntentId: idOf(s.payment_intent),
     chargeId,
     stripeFee: s.amount_total === 0 ? 0 : fee,

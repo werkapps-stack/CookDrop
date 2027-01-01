@@ -32,7 +32,7 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
   const [list, t, tStatus] = await Promise.all([
     listOrders(admin, filters),
     getTranslations('admin.orders'),
-    getTranslations('admin.status'),
+    getTranslations('orderStatus'),
   ])
   return (
     <AdminShell current="orders" title={t('title')}>

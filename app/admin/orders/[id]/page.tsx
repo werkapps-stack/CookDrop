@@ -7,7 +7,8 @@ import { getOrderDetail } from '@/lib/dal/admin'
 import { requireAdmin } from '@/lib/dal/viewer'
 import { env } from '@/lib/env'
 import { formatPrice } from '@/lib/format'
-import { AdminShell, StatusBadge } from '../../admin-shell'
+import { StatusBadge } from '@/components/order-status'
+import { AdminShell } from '../../admin-shell'
 import { RefundForm } from './refund-form'
 
 export async function generateMetadata(): Promise<Metadata> {

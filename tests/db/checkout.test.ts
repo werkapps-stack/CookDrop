@@ -80,6 +80,7 @@ async function sale(
     amountDiscount: 0,
     amountTax: 303,
     amountTotal: 1900,
+    discountCode: null,
     paymentIntentId: `pi_${uid().slice(0, 14)}`,
     chargeId: `ch_${uid().slice(0, 14)}`,
     stripeFee: 50,
@@ -156,6 +157,38 @@ describe('checkout webhook', () => {
     expect(stripeMock.transferToCreator).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ orderId: order!.id, amount: 1387, currency: 'eur', chargeId: facts.chargeId }),
     )
+    expect(await accessFor(order!.buyerId!)).toHaveLength(1)
+  })
+
+  it('stores the discount code and splits the discounted total (D28)', async () => {
+    // 20 % off €19: €15.20 with €2.43 VAT (19 % included).
+    const { facts } = await sale({ amountDiscount: 380, amountTotal: 1520, amountTax: 243, discountCode: 'MARIE20' })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(200)
+    const order = await orderFor(facts.sessionId)
+    // net 1277, fee 128, Stripe 50 → creator 1099
+    expect(order).toMatchObject({
+      discountCode: 'MARIE20',
+      amountDiscount: 380,
+      amountTotal: 1520,
+      creatorAmount: 1099,
+    })
+    expect(stripeMock.transferToCreator).toHaveBeenCalledWith(expect.objectContaining({ amount: 1099 }))
+  })
+
+  it('completes a 100 % off order without a transfer', async () => {
+    const { facts } = await sale({
+      amountDiscount: 1900,
+      amountTotal: 0,
+      amountTax: 0,
+      stripeFee: 0,
+      chargeId: null,
+      paymentIntentId: null,
+      discountCode: 'FREE',
+    })
+    expect((await post(event('checkout.session.completed', facts.sessionId))).status).toBe(200)
+    const order = await orderFor(facts.sessionId)
+    expect(order).toMatchObject({ status: 'paid', amountTotal: 0, creatorAmount: 0, stripeTransferId: null })
+    expect(stripeMock.transferToCreator).not.toHaveBeenCalled()
     expect(await accessFor(order!.buyerId!)).toHaveLength(1)
   })
 

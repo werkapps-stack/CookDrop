@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   doublePrecision,
   index,
   integer,
@@ -13,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { Ingredient, Nutrition, Step } from '@/lib/schemas/recipe'
@@ -261,6 +263,8 @@ export const orders = pgTable(
     amountRefunded: integer().notNull().default(0),
     // Taken back from the creator after refunds and disputes (D26); their net is the difference.
     creatorAmountReversed: integer().notNull().default(0),
+    // The creator's code, when it gave a discount on this payment (D28).
+    discountCode: citext(),
     currency: text().notNull(),
     buyerCountry: text(),
     withdrawalWaiverAt: timestamp({ withTimezone: true }),
@@ -375,6 +379,52 @@ export const contentReports = pgTable(
     closedAt: timestamp({ withTimezone: true }),
   },
   (t) => [index().on(t.status, t.createdAt)],
+)
+
+// ── Growth (M7, DECISIONS D28) ──
+
+/**
+ * A creator's discount code. This table is the only gate: checkout applies the Stripe Coupon only
+ * after the code is checked here. Stripe still enforces `max_redemptions` and `redeem_by`.
+ */
+export const discountCodes = pgTable(
+  'discount_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    creatorId: uuid()
+      .notNull()
+      .references(() => creators.id, { onDelete: 'cascade' }),
+    productId: uuid().references(() => products.id, { onDelete: 'cascade' }), // null = every product
+    code: citext().notNull(),
+    percentOff: integer().notNull(),
+    maxRedemptions: integer(),
+    expiresAt: timestamp({ withTimezone: true }),
+    stripeCouponId: text().notNull(),
+    active: boolean().notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // A deactivated code's text can be used again for a new code.
+    uniqueIndex('discount_codes_active_code')
+      .on(t.creatorId, t.code)
+      .where(sql`${t.active}`),
+    check('discount_codes_percent_range', sql`${t.percentOff} between 1 and 100`),
+    check('discount_codes_max_positive', sql`${t.maxRedemptions} > 0`),
+  ],
+)
+
+/** Daily product-page views and started checkouts, for the creator's funnel (views → checkouts → sales). */
+export const productStats = pgTable(
+  'product_stats',
+  {
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    day: date().notNull(),
+    views: integer().notNull().default(0),
+    checkouts: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.day] })],
 )
 
 // ── Infrastructure ──

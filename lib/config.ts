@@ -13,6 +13,9 @@ export const DELETE_LINK_TTL_SECONDS = 60 * 30
  */
 export const TAX_CODE = 'txcd_10000000'
 /** The success page can sign a new buyer in once, this long after the order was created (D23). */
+/** Days in sales stats and code expiry dates are days here (D28). */
+export const TIME_ZONE = 'Europe/Berlin'
+
 export const CHECKOUT_SIGNIN_WINDOW_MS = 60 * 60 * 1000
 
 /** Handles that would collide with app routes or impersonate us. */

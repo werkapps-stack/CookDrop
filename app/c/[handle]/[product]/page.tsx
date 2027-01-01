@@ -8,6 +8,8 @@ import { Clock, FileDown, Smartphone, UtensilsCrossed } from 'lucide-react'
 import { RecipeCard } from '@/components/recipe/recipe-card'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
 import { BuyBar, BuyBarSkeleton } from '@/components/checkout/buy-bar'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { assetUrl } from '@/lib/assets'
 import { formatDuration, formatPrice, totalMinutes } from '@/lib/format'
@@ -28,17 +30,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default function ProductPage({ params }: Props) {
+export default function ProductPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PublicSkeleton />}>
-      <Product params={params} />
+      <Product params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
 const FAQ = ['Refund', 'Access', 'Pdf', 'Cancel'] as const
 
-async function Product({ params }: Pick<Props, 'params'>) {
+async function Product({ params, searchParams }: Pick<Props, 'params' | 'searchParams'>) {
   const { handle, product: slug } = await params
   const data = await productData(decodeParam(handle), decodeParam(slug))
   if (!data) notFound()
@@ -66,8 +68,8 @@ async function Product({ params }: Pick<Props, 'params'>) {
 
   return (
     <Brand color={creator.brandColor}>
-      {/* Bottom space clears the fixed buy bar (about 142 px on phones) so the footer links stay tappable. */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 pb-[calc(11rem+env(safe-area-inset-bottom))]">
+      {/* Bottom space clears the fixed buy bar (about 142 px on phones, 168 px with a code note) so the footer links stay tappable. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 pb-[calc(13rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-col gap-4">
           <RecipePhoto
             path={product.coverPath}
@@ -85,6 +87,28 @@ async function Product({ params }: Pick<Props, 'params'>) {
               </Link>
             </p>
             <p className="text-xl font-semibold">{priceLabel}</p>
+            {/* Reloads the page with ?code=…; the buy bar checks it and shows the new price (D28). */}
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground underline underline-offset-4">
+                {t('haveCode')}
+              </summary>
+              <form method="get" className="mt-2 flex max-w-xs gap-2">
+                <label htmlFor="code" className="sr-only">
+                  {t('codeLabel')}
+                </label>
+                <Input
+                  id="code"
+                  name="code"
+                  required
+                  maxLength={20}
+                  autoCapitalize="characters"
+                  className="uppercase"
+                />
+                <Button type="submit" variant="outline">
+                  {t('applyCode')}
+                </Button>
+              </form>
+            </details>
             {product.description && <p className="text-[17px] whitespace-pre-line">{product.description}</p>}
           </div>
         </header>
@@ -139,6 +163,7 @@ async function Product({ params }: Pick<Props, 'params'>) {
       <Suspense fallback={<BuyBarSkeleton cta={cta} />}>
         <BuyBar
           productId={product.id}
+          searchParams={searchParams}
           cta={cta}
           terms={product.interval ? t('renews', { price: priceLabel }) : undefined}
         />

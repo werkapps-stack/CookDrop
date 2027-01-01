@@ -64,6 +64,13 @@
       "when": 1798822367014,
       "tag": "0008_m6_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798836153549,
+      "tag": "0009_m7_codes_sales",
+      "breakpoints": true
     }
   ]
 }
