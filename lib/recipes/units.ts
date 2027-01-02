@@ -70,7 +70,53 @@ export const UNIT_ALIASES: Record<string, string> = {
   sticks: 'stick',
   dash: 'dash',
   dashes: 'dash',
+  // German (D33)
+  gramm: 'g',
+  kilogramm: 'kg',
+  el: 'tbsp',
+  esslöffel: 'tbsp',
+  tl: 'tsp',
+  teelöffel: 'tsp',
+  tasse: 'cup',
+  tassen: 'cup',
+  prise: 'pinch',
+  prisen: 'pinch',
+  zehe: 'clove',
+  zehen: 'clove',
+  dose: 'can',
+  dosen: 'can',
+  scheibe: 'slice',
+  scheiben: 'slice',
+  bund: 'bunch',
+  handvoll: 'handful',
+  stück: 'piece',
+  stk: 'piece',
+  zweig: 'sprig',
+  zweige: 'sprig',
+  stange: 'stick',
+  stangen: 'stick',
+  spritzer: 'dash',
 }
+
+/** How a stored unit reads in German; metric and US abbreviations read the same. */
+const GERMAN_UNITS: Record<string, string> = {
+  tsp: 'TL',
+  tbsp: 'EL',
+  cup: 'Tasse',
+  pinch: 'Prise',
+  clove: 'Zehe',
+  can: 'Dose',
+  slice: 'Scheibe',
+  bunch: 'Bund',
+  handful: 'Handvoll',
+  piece: 'Stück',
+  sprig: 'Zweig',
+  stick: 'Stange',
+  dash: 'Spritzer',
+}
+
+/** A stored unit as shown in this language ("tbsp" → "EL" in German). Unknown units show as written. */
+export const unitLabel = (unit: string, locale: string) => (locale === 'de' ? (GERMAN_UNITS[unit] ?? unit) : unit)
 
 /** Units offered in the editor dropdown (free text is allowed too). */
 export const COMMON_UNITS = [

@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, isNull, ne, notInArray, sql } from 'drizzl
 import { creators, entitlements, orders, products, stripeEvents, user } from '@/db/schema'
 import { CHECKOUT_SIGNIN_WINDOW_MS } from '@/lib/config'
 import { db } from '@/lib/db'
+import { emailLocaleOf } from './locale'
 import type { CheckoutFacts } from '@/lib/stripe/checkout'
 import type { SubscriptionFacts } from '@/lib/stripe/subscriptions'
 
@@ -117,7 +118,7 @@ export async function recordCheckout(facts: CheckoutFacts): Promise<RecordedOrde
       if (!facts.email) throw new Error('Checkout Session has no email')
       const [created] = await tx
         .insert(user)
-        .values({ email: facts.email, emailVerified: false })
+        .values({ email: facts.email, emailVerified: false, seenLocale: facts.locale })
         .onConflictDoNothing()
         .returning({ id: user.id, email: user.email })
       isNewBuyer = !!created
@@ -253,7 +254,13 @@ export async function failCheckout(key: OrderKey) {
     .returning({ buyerId: orders.buyerId, productId: orders.productId })
   if (!row?.buyerId || !row.productId) return null
   const [info] = await db
-    .select({ email: user.email, title: products.title, slug: products.slug, handle: creators.handle })
+    .select({
+      email: user.email,
+      locale: emailLocaleOf(user),
+      title: products.title,
+      slug: products.slug,
+      handle: creators.handle,
+    })
     .from(user)
     .innerJoin(products, eq(products.id, row.productId))
     .innerJoin(creators, eq(creators.id, products.creatorId))
@@ -282,7 +289,7 @@ export async function syncSubscriptionAccess(sub: SubscriptionFacts) {
 /** Who to tell that a renewal failed. */
 export async function getSubscriptionBuyer(subscriptionId: string) {
   const [row] = await db
-    .select({ email: user.email, title: products.title })
+    .select({ email: user.email, locale: emailLocaleOf(user), title: products.title })
     .from(entitlements)
     .innerJoin(user, eq(user.id, entitlements.buyerId))
     .innerJoin(products, eq(products.id, entitlements.productId))
@@ -295,6 +302,7 @@ export async function getSaleNotice(orderId: string) {
   const [row] = await db
     .select({
       email: user.email,
+      locale: emailLocaleOf(user),
       title: products.title,
       amountTotal: orders.amountTotal,
       currency: orders.currency,
@@ -394,9 +402,11 @@ export async function saveCreatorReversed(orderId: string, amount: number) {
 }
 
 /** Who to tell when a dispute opens (spec: "alert admin"). */
-export async function listAdminEmails(): Promise<string[]> {
-  const rows = await db.select({ email: user.email }).from(user).where(eq(user.role, 'admin'))
-  return rows.map((row) => row.email)
+export async function listAdmins() {
+  return db
+    .select({ email: user.email, locale: emailLocaleOf(user) })
+    .from(user)
+    .where(eq(user.role, 'admin'))
 }
 
 // ── Success page ──

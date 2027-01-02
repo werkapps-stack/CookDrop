@@ -49,6 +49,7 @@ export type PdfLabels = {
 }
 
 export type PdfCookbook = {
+  locale: string
   title: string
   creatorName: string
   storefrontUrl: string
@@ -116,14 +117,14 @@ function Sheet({ labels, children }: { labels: PdfLabels; children: React.ReactN
   )
 }
 
-function Ingredients({ recipe }: { recipe: PdfRecipe }) {
+function Ingredients({ recipe, locale }: { recipe: PdfRecipe; locale: string }) {
   const groups = groupIngredients(recipe.ingredients.filter((i) => !isBlankIngredient(i)))
   return groups.map((g, gi) => (
     <View key={gi}>
       {g.group && <Text style={s.group}>{g.group}</Text>}
       {g.items.map(({ ingredient: i, index }) => {
         // As written: the PDF is the recipe at its own servings, in the creator's units.
-        const q = displayQuantity(i, recipe.servings, recipe.servings, null)
+        const q = displayQuantity(i, recipe.servings, recipe.servings, null, locale)
         return (
           <View key={index} style={s.row} wrap={false}>
             <Text style={s.amount}>{[q.amount, q.unit].filter(Boolean).join(' ')}</Text>
@@ -135,7 +136,17 @@ function Ingredients({ recipe }: { recipe: PdfRecipe }) {
   ))
 }
 
-function RecipePage({ recipe, labels, onPage }: { recipe: PdfRecipe; labels: PdfLabels; onPage: OnPage }) {
+function RecipePage({
+  recipe,
+  labels,
+  locale,
+  onPage,
+}: {
+  recipe: PdfRecipe
+  labels: PdfLabels
+  locale: string
+  onPage: OnPage
+}) {
   const meta = [labels.serves(recipe.servings), recipe.minutes ? labels.duration(recipe.minutes) : null]
   const steps = recipe.steps.filter((step) => step.text)
   return (
@@ -147,7 +158,7 @@ function RecipePage({ recipe, labels, onPage }: { recipe: PdfRecipe; labels: Pdf
       <Text style={[s.muted, { marginTop: 4 }]}>{meta.filter(Boolean).join(' · ')}</Text>
       {recipe.description && <Text style={{ marginTop: 10 }}>{recipe.description}</Text>}
       <Text style={s.section}>{labels.ingredients.toUpperCase()}</Text>
-      <Ingredients recipe={recipe} />
+      <Ingredients recipe={recipe} locale={locale} />
       <Text style={s.section}>{labels.method.toUpperCase()}</Text>
       {steps.map((step, n) => (
         <View key={n} style={[s.row, { marginBottom: 7 }]} wrap={false}>
@@ -171,7 +182,13 @@ function Cookbook({ book, pages, onPage }: { book: PdfCookbook; pages: Map<strin
     return safe ? [{ key, url: safe }] : []
   })
   return (
-    <Document title={book.title} author={book.creatorName} creator="Cookdrop" producer="Cookdrop">
+    <Document
+      language={book.locale}
+      title={book.title}
+      author={book.creatorName}
+      creator="Cookdrop"
+      producer="Cookdrop"
+    >
       <Sheet labels={labels}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- a react-pdf Image, not an HTML img; PDFs have no alt text */}
         {book.cover && <Image src={{ data: book.cover, format: 'jpg' }} style={s.coverPhoto} />}
@@ -189,7 +206,7 @@ function Cookbook({ book, pages, onPage }: { book: PdfCookbook; pages: Map<strin
         ))}
       </Sheet>
       {book.recipes.map((r) => (
-        <RecipePage key={r.id} recipe={r} labels={labels} onPage={onPage} />
+        <RecipePage key={r.id} recipe={r} labels={labels} locale={book.locale} onPage={onPage} />
       ))}
       <Sheet labels={labels}>
         <Text style={[s.heading, { fontSize: 24, marginBottom: 12 }]}>{labels.moreFrom}</Text>

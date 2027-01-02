@@ -9,7 +9,7 @@ const ai = vi.hoisted(() => ({ aiImportAvailable: vi.fn(), draftRecipe: vi.fn() 
 vi.mock('@/lib/ai/recipe-import', () => ai)
 const session = vi.hoisted(() => ({ creator: null as { id: string } | null }))
 vi.mock('@/lib/dal/creators', () => ({ requireCreator: async () => ({ creator: session.creator }) }))
-const { importRecipeAction } = await import('@/app/studio/actions')
+const { importRecipeAction } = await import('@/app/[locale]/studio/actions')
 
 const answer: AiRecipe = {
   title: 'Garlic noodles',

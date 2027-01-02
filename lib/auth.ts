@@ -9,6 +9,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import * as schema from '@/db/schema'
 import { APP_NAME, MAGIC_LINK_TTL_SECONDS } from '@/lib/config'
+import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/locale'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
@@ -59,7 +60,7 @@ export const auth = betterAuth({
     additionalFields: {
       // input: false → never settable through auth endpoints. Admin is set by SQL only.
       role: { type: 'string', input: false, defaultValue: 'buyer' },
-      locale: { type: 'string', input: false, defaultValue: 'en' },
+      locale: { type: 'string', input: false, required: false },
     },
   },
   // Rate limits are enforced in our Server Actions (lib/dal/rate-limit.ts).
@@ -75,16 +76,19 @@ export const auth = betterAuth({
         url.searchParams.set('token', token)
         const next = safePath(metadata?.next, '')
         if (next) url.searchParams.set('next', next)
+        // Callers pass the language: the login page's, or the checkout's for the welcome (D33).
+        const locale = isLocale(metadata?.locale) ? metadata.locale : DEFAULT_LOCALE
 
         // After a purchase (lib/checkout.ts) the same link is the welcome email.
         const purchase = purchaseSchema.safeParse(metadata?.purchase)
         if (purchase.success) {
-          const t = await getTranslations({ locale: 'en', namespace: 'email.welcome' })
+          const t = await getTranslations({ locale, namespace: 'email.welcome' })
           const values = { ...purchase.data, app: APP_NAME }
           await sendEmail({
             to: email,
             subject: t('subject', values),
             ...actionEmail({
+              lang: locale,
               url: url.toString(),
               t: {
                 preview: t('preview', values),
@@ -98,11 +102,12 @@ export const auth = betterAuth({
           return
         }
 
-        const t = await getTranslations({ locale: 'en', namespace: 'email.magicLink' })
+        const t = await getTranslations({ locale, namespace: 'email.magicLink' })
         await sendEmail({
           to: email,
           subject: t('subject', { app: APP_NAME }),
           ...actionEmail({
+            lang: locale,
             url: url.toString(),
             t: {
               preview: t('preview', { app: APP_NAME }),

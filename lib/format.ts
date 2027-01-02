@@ -1,5 +1,5 @@
 /** "€19" for whole amounts, "€6.99" otherwise. */
-export function formatPrice(cents: number, currency: string, locale = 'en'): string {
+export function formatPrice(cents: number, currency: string, locale: string): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: currency.toUpperCase(),

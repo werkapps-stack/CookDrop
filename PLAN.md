@@ -83,7 +83,7 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 
 **Goal:** a buyer downloads their whole cookbook as a PDF in one tap, opens recipes they've seen before with no signal, and installs Cookdrop on their home screen. Links shared on Instagram or WhatsApp show a proper preview card, the app is fast on a mid-range phone, and it speaks German.
 
-Built in three parts. **Part 1:** PDF export and Open Graph images. **Part 2:** PWA and offline, dark mode for the buyer app (spec: design table), performance pass (Lighthouse). **Part 3:** German. How the language is chosen (a setting, the browser's language, or both) is decided with you before part 3, because it changes how public pages are cached.
+Built in three parts. **Part 1:** PDF export and Open Graph images. **Part 3:** German (built second, at your request). **Part 2:** PWA and offline, dark mode for the buyer app (spec: design table), performance pass (Lighthouse).
 
 ### Decisions for part 1 (logged as D32 in DECISIONS.md)
 
@@ -116,10 +116,33 @@ Part 1 built and tested automatically (2027-01-02): 465 unit/DB tests (new: vers
 
 **Manual run on cookdrop.app:** open a bought cookbook in `/library` on a phone and tap "Download PDF": the file opens with the cover, contents with page numbers, one recipe per page with photos, the creator's links last, and "Licensed to <your email>" with page numbers in every footer. Tap again: it comes at once (cached). Paste a storefront link and a cookbook link into WhatsApp or an Instagram DM: the preview shows the cover, avatar and name (or the cookbook title and price).
 
-### Part 2 and 3 (planned in detail when they start)
+### Part 3: German (decisions logged as D33 in DECISIONS.md; built before part 2, at your request)
 
-- **Part 2:** `manifest.ts` (name, icons 192, 512 and maskable, theme colour, standalone, start URL `/library`); a service worker (Serwist, D10) that caches the app shell and every recipe page and photo the buyer opens, cleared on logout; an "Add to home screen" hint after the second visit (iOS: Share → Add to Home Screen); dark mode for the buyer app and cook mode (storefronts stay light); Lighthouse mobile ≥ 90 performance and ≥ 95 accessibility on storefront, product and recipe page.
-- **Part 3:** `messages/de.json` in full (emails and PDF included; legal texts marked for the lawyer), German aisle keywords for the shopping list, the language choice.
+- **Which language (your choice, 2027-01-02): the setting first, then the browser.** Order: the language the visitor picked (a cookie, `NEXT_LOCALE`, one year) → the browser's `Accept-Language` (any German → German) → English.
+- **Where you pick:** a small "English · Deutsch" switch in the footer of every page, for visitors too (a follower with an English phone can still read a German creator's page), and the same setting on `/account` with a third option, "Automatic (browser)". For a signed-in user the choice is saved on the account (`user.locale`, empty = automatic) and put back in the cookie when they log in on another device.
+- **URLs don't change.** `cookdrop.app/@marie` stays the one link for everyone. A `proxy.ts` picks the language and rewrites the request internally to `app/[locale]/…`; every page moves under `app/[locale]`, and the root layout's `generateStaticParams` returns `en` and `de`. So public pages stay prerendered, one copy per language (reading the cookie in each page would make every page render on demand, which part 2's speed goal can't afford). `/api`, `/media`, the icons and `global-error` stay outside.
+- **Server Actions and route handlers** can't read the `[locale]` segment (Next limitation), so they use the same rule on the request's cookie and header (`lib/i18n/locale.ts`, one pure function shared with the proxy).
+- **Emails in the recipient's language:** the account's choice, else the language they last used (`user.seen_locale`, written at login and checkout). Emails sent during a request (login link, account deletion, report receipt) use the request's language. The checkout passes its language to Stripe (Checkout's own page in German too) and to the webhook in the session metadata, so the welcome email matches.
+- **PDF:** printed in the buyer's language (already part of the file version).
+- **Numbers, money and dates** follow the language (`6,99 €`, `12,5 g`, `1. Januar 2027`).
+- **Recipes stay as the creator wrote them.** Only the app is translated, not recipes. The shopping list also recognises German ingredient names (aisles) and units (EL, TL, Prise, Zehe, Stück, Bund, Dose, Scheibe, Zweig, Handvoll).
+- **Legal pages** are translated from the English drafts and keep the "draft" notice. German is the version your lawyer reviews, since the business is German.
+
+**Files:** `proxy.ts`; `lib/i18n/locale.ts` (pure: supported languages, pick from cookie and header); `i18n/request.ts`; move `app/*` pages into `app/[locale]/`; `components/language-switch.tsx` and `setLanguageAction`; migration `0013_m8_locale` (`user.locale` nullable without default, existing values cleared since nobody chose yet; `user.seen_locale`); email senders take the recipient's language; `messages/de.json`; German words in `lib/recipes/shopping.ts` and `lib/recipes/units.ts`.
+
+**Tests:** unit (language picking: cookie wins, `de-AT,de;q=0.9` → German, unknown → English, junk cookie ignored; German aisles and units; German number formatting); DB (the setting saves on the account and clears back to automatic; emails go out in the recipient's language: `new sale`, `new recipes`, the welcome email from checkout metadata); E2E (a German browser sees German on the storefront, product page and library; the footer switch changes the language and it sticks after reload; the account setting follows the user to a new browser at login; an English browser sees English; every key in `en.json` exists in `de.json` and the other way round).
+
+Part 3 built and tested automatically (2027-01-02): 505 unit/DB tests (new: language picking from cookie and `Accept-Language`; en/de keys identical and every message parses with the same arguments in both; German decimals, units, prices and aisles; the account setting, automatic and the email language in the DB; the buyer's and the creator's "new sale"/welcome emails each in their own language; "new recipes" and the payout reminder carry the recipient's language); E2E 84/84 on both profiles (new: a German browser gets German at the same URLs; the footer switch sticks after reload; the account setting follows the buyer to a new browser at login, already on the first page after login). German pages checked by eye at 375 px. Emails also carry `<html lang>` in the recipient's language.
+
+**Before deploying part 3:** nothing to set up; the deploy runs migration `0013_m8_locale`. Routing moved from `next.config.ts` rewrites to `proxy.ts` (the `/@handle` rewrite included), so after the deploy check that `cookdrop.app/@<handle>` still opens a storefront.
+
+**Manual run on cookdrop.app:** on a phone set to German, open your storefront: German. Tap "English" in the footer: English, and it stays English after reload. Log in, set German on `/account`, log in on another browser: German. Buy a test cookbook from the German page: Stripe Checkout is in German and the welcome email is German; the creator's "New sale" email is in the creator's language. Have your lawyer review the German legal texts.
+
+**Left as is:** the alt text of the link preview images is English (it's read only by apps that show the card, and it has to be fixed per route at build time).
+
+### Part 2 (after part 3, planned in detail when it starts)
+
+- `manifest.ts` (name, icons 192, 512 and maskable, theme colour, standalone, start URL `/library`); a service worker (Serwist, D10) that caches the app shell and every recipe page and photo the buyer opens, cleared on logout; an "Add to home screen" hint after the second visit (iOS: Share → Add to Home Screen); dark mode for the buyer app and cook mode (storefronts stay light); Lighthouse mobile ≥ 90 performance and ≥ 95 accessibility on storefront, product and recipe page.
 
 ### Acceptance (from spec)
 

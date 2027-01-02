@@ -1,6 +1,6 @@
 import 'server-only'
 import type Stripe from 'stripe'
-import { chargeOf, codeOf, idOf, readPaymentIntent, waiverOf, type CheckoutFacts } from './checkout'
+import { chargeOf, codeOf, idOf, localeOf, readPaymentIntent, waiverOf, type CheckoutFacts } from './checkout'
 import { stripe } from './client'
 
 /** Stripe calls for vault subscriptions (spec: Stripe integration § 4, 5, 7; DECISIONS D24). */
@@ -33,6 +33,7 @@ export async function readInvoice(invoiceId: string, sessionId: string | null): 
     state: inv.status === 'paid' ? 'paid' : inv.status === 'open' ? 'pending' : 'open', // draft, void: nothing to do
     productId: metadata?.product_id ?? null,
     waiverAt: waiverOf(metadata),
+    locale: localeOf(metadata),
     buyerId: metadata?.buyer_id ?? null,
     email: inv.customer_email,
     country: inv.customer_address?.country ?? null,

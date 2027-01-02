@@ -52,18 +52,27 @@ export const entitlementStatus = pgEnum('entitlement_status', ['active', 'past_d
 
 // ── Auth (Better Auth core tables; `user` replaces the spec's `profiles`, DECISIONS D4) ──
 
-export const user = pgTable('user', {
-  id: uuid().primaryKey().defaultRandom(),
-  name: text().notNull().default(''),
-  email: citext().notNull().unique(),
-  emailVerified: boolean().notNull().default(false),
-  image: text(),
-  role: userRole().notNull().default('buyer'),
-  locale: text().notNull().default('en'),
-  stripeCustomerId: text().unique(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+export const user = pgTable(
+  'user',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull().default(''),
+    email: citext().notNull().unique(),
+    emailVerified: boolean().notNull().default(false),
+    image: text(),
+    role: userRole().notNull().default('buyer'),
+    // The language the user picked (null: follow the browser); emails fall back to seenLocale (D33).
+    locale: text(),
+    seenLocale: text().notNull().default('en'),
+    stripeCustomerId: text().unique(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('user_locale_supported', sql`${t.locale} in ('en', 'de')`),
+    check('user_seen_locale_supported', sql`${t.seenLocale} in ('en', 'de')`),
+  ],
+)
 
 export const session = pgTable(
   'session',

@@ -17,6 +17,7 @@ import { getViewer } from '@/lib/dal/viewer'
 import { CHECKOUT_SESSION_ID } from '@/lib/schemas/checkout'
 import { codeParamSchema } from '@/lib/schemas/discount'
 import { createCheckoutSession } from '@/lib/stripe/checkout'
+import { requestLocale } from '@/lib/i18n/request-locale'
 
 const HOUR = 60 * 60
 
@@ -59,6 +60,7 @@ export async function startCheckout(_prev: ActionResult | null, formData: FormDa
         : null,
       waiverAt: new Date(),
       discount,
+      locale: await requestLocale(),
     })
   } catch (error) {
     // Stripe refuses a coupon that is used up or expired there.

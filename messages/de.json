@@ -1,1 +1,1097 @@
-{}
+{
+  "meta": {
+    "description": "Verkaufe deine Rezepte über den Link in deiner Bio."
+  },
+  "common": {
+    "logIn": "Anmelden",
+    "logOut": "Abmelden",
+    "loading": "Wird geladen…",
+    "tryAgain": "Erneut versuchen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen. Wir versuchen es erneut.",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "remove": "Entfernen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "edit": "Bearbeiten",
+    "preview": "Vorschau",
+    "back": "Zurück",
+    "add": "Hinzufügen",
+    "search": "Suchen",
+    "all": "Alle",
+    "published": "Veröffentlicht",
+    "draft": "Entwurf",
+    "archived": "Archiviert",
+    "optional": "optional",
+    "new": "Neu",
+    "home": "Zur Startseite",
+    "account": "Konto"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "rateLimited": "Zu viele Versuche. Bitte warte kurz und versuche es dann erneut.",
+    "emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
+    "handleInvalid": "3–30 Zeichen: Kleinbuchstaben, Zahlen, Punkte und Unterstriche.",
+    "handleReserved": "Dieser Name ist reserviert. Versuche einen anderen.",
+    "handleTaken": "Dieser Name ist vergeben. Versuche einen anderen.",
+    "displayNameRequired": "Gib den Namen ein, unter dem deine Follower dich kennen.",
+    "alreadyCreator": "Du hast schon einen Shop.",
+    "payoutsOpen": "Wir konnten dein Auszahlungskonto nicht schließen. Wenn noch Geld an dich unterwegs ist, warte die Auszahlung ab und versuche es dann erneut.",
+    "subscriptionsOpen": "Wir konnten deine Abos nicht kündigen. Versuche es in ein paar Minuten erneut.",
+    "linkInvalid": "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere unten einen neuen an.",
+    "titleRequired": "Gib einen Titel ein.",
+    "slugInvalid": "Verwende Kleinbuchstaben, Zahlen und Bindestriche.",
+    "slugTaken": "Du verwendest diesen Link schon für ein anderes Produkt.",
+    "priceMin": "Der Mindestpreis ist 1 €.",
+    "priceMax": "Der Höchstpreis ist 1.000 €.",
+    "intervalRequired": "Wähle monatlich oder jährlich.",
+    "tooManyPreviews": "Wähle höchstens 3 kostenlose Vorschau-Rezepte.",
+    "productEmpty": "Füge zuerst mindestens ein veröffentlichtes Rezept hinzu.",
+    "bioTooLong": "Deine Bio darf höchstens 300 Zeichen lang sein.",
+    "colorInvalid": "Verwende eine Farbe wie #E4572E.",
+    "invalid": "Einige Felder sind ungültig. Prüfe sie und versuche es erneut.",
+    "notFound": "Das gibt es nicht mehr.",
+    "imageTooLarge": "Das Bild ist größer als 10 MB.",
+    "imageType": "Verwende ein JPEG-, PNG- oder WebP-Foto.",
+    "uploadFailed": "Wir konnten das Foto nicht speichern. Bitte versuche es in einer Minute erneut.",
+    "priceInvalid": "Gib einen Preis wie 19 oder 6,99 ein.",
+    "payoutsNotReady": "Richte vor dem Veröffentlichen Auszahlungen ein.",
+    "payoutsStripe": "Wir konnten Stripe nicht erreichen. Bitte versuche es in einer Minute erneut.",
+    "countryInvalid": "Wähle ein Land aus der Liste.",
+    "waiverRequired": "Setze das Häkchen, um den sofortigen Zugang zu bestätigen, und versuche es dann erneut.",
+    "notForSale": "Dieses Kochbuch ist gerade nicht erhältlich.",
+    "ownProduct": "Das ist dein eigenes Kochbuch.",
+    "checkoutFailed": "Die Kasse konnte nicht geöffnet werden. Bitte versuche es gleich noch einmal.",
+    "signinExpired": "Diese Anmeldung wurde schon benutzt oder ist abgelaufen. Verwende den Link aus unserer E-Mail.",
+    "portalFailed": "Wir konnten deine Abo-Einstellungen nicht öffnen. Versuche es in einer Minute erneut.",
+    "listFull": "Deine Einkaufsliste ist voll. Entferne abgehakte Einträge und versuche es erneut.",
+    "refundAmount": "Gib einen Betrag wie 19 oder 6,99 ein.",
+    "refundConfirm": "Setze das Häkchen, um die Erstattung zu bestätigen.",
+    "refundTooLarge": "Das ist mehr, als noch erstattet werden kann.",
+    "notRefundable": "Diese Bestellung kann hier nicht erstattet werden. Prüfe sie im Stripe-Dashboard.",
+    "refundFailed": "Stripe hat die Erstattung nicht angenommen. Prüfe die Bestellung im Stripe-Dashboard.",
+    "feeInvalid": "Gib eine Gebühr zwischen 0 und 50 % ein, zum Beispiel 10 oder 12,5.",
+    "reportPath": "Gib die Adresse eines Shops, Kochbuchs oder Rezepts ein, zum Beispiel /@marie/winter-soups.",
+    "reportReason": "Wähle, was nicht stimmt.",
+    "reportDetails": "Beschreibe das Problem in 10 bis 2.000 Zeichen.",
+    "reportName": "Gib deinen Namen ein.",
+    "reportGoodFaith": "Setze das Häkchen zur Bestätigung.",
+    "codeFormat": "Verwende 3–20 Buchstaben, Zahlen, - oder _.",
+    "codePercent": "Gib eine ganze Zahl von 1 bis 100 ein.",
+    "codeMax": "Gib eine ganze Zahl ab 1 ein oder lass das Feld leer.",
+    "codeExpiry": "Wähle einen Tag ab heute, innerhalb von 5 Jahren.",
+    "codeTaken": "Du hast schon einen aktiven Code mit diesem Namen.",
+    "codeFailed": "Der Code konnte nicht erstellt werden. Bitte versuche es erneut.",
+    "codeInvalid": "Dieser Code gilt für dieses Produkt nicht mehr. Lade die Seite neu, um den Preis zu sehen.",
+    "reviewRating": "Wähle 1 bis 5 Sterne.",
+    "reviewTooLong": "Höchstens 500 Zeichen.",
+    "reviewNotYet": "Öffne zuerst ein paar Rezepte und erzähl dann anderen, wie du es findest.",
+    "replyEmpty": "Schreib zuerst eine Antwort.",
+    "replyDone": "Du hast auf diese Bewertung schon geantwortet.",
+    "importUnavailable": "Der KI-Import ist noch nicht eingerichtet.",
+    "importLimit": "Du hast die 50 Importe für heute aufgebraucht. Versuche es morgen wieder.",
+    "importFailed": "Aus diesem Text konnten wir kein Rezept lesen. Prüfe ihn und versuche es erneut oder fülle das Rezept von Hand aus.",
+    "captionEmpty": "Füge zuerst eine Caption oder ein Transkript ein.",
+    "captionTooLong": "Das ist zu lang. Füge höchstens 10.000 Zeichen ein.",
+    "pdfLimit": "Du hast in der letzten Stunde viele PDFs erstellt. Versuche es später erneut."
+  },
+  "home": {
+    "title": "Verkaufe deine Rezepte über den Link in deiner Bio",
+    "subtitle": "Ein Shop, eine schöne Rezept-App für deine Käufer und automatische Auszahlungen. In unter 30 Minuten startklar.",
+    "cta": "Jetzt verkaufen",
+    "features": {
+      "storefront": {
+        "title": "Ein Shop für deine Bio",
+        "body": "Ein Link zu deinen Kochbüchern und Abos, in wenigen Minuten eingerichtet."
+      },
+      "app": {
+        "title": "Eine Rezept-App für Käufer",
+        "body": "Käufer bekommen deine Rezepte in einer übersichtlichen App auf ihrem Handy, bereit zum Nachkochen."
+      },
+      "payouts": {
+        "title": "Automatische Auszahlungen",
+        "body": "Bezahlung, Mehrwertsteuer und Auszahlungen auf dein Bankkonto übernimmt Stripe für dich."
+      }
+    },
+    "footer": "Verkaufe deine Rezepte über den Link in deiner Bio."
+  },
+  "login": {
+    "title": "Anmelden",
+    "subtitle": "Wir schicken dir einen Link per E-Mail. Kein Passwort nötig.",
+    "emailLabel": "E-Mail",
+    "submit": "Link per E-Mail senden",
+    "sentTitle": "Schau in dein Postfach",
+    "sentBody": "Wir haben einen Link an {email} geschickt. Er gilt 24 Stunden, auf jedem Gerät.",
+    "useOtherEmail": "Andere E-Mail verwenden"
+  },
+  "verify": {
+    "title": "Willkommen zurück",
+    "body": "Tippe unten, um die Anmeldung abzuschließen.",
+    "submit": "Weiter"
+  },
+  "onboarding": {
+    "title": "Sichere dir deinen Link",
+    "subtitle": "Diesen Link setzt du in deine Bio.",
+    "handleLabel": "Dein Name im Link",
+    "displayNameLabel": "Dein Name",
+    "displayNameHint": "Wird in deinem Shop angezeigt.",
+    "submit": "Link sichern",
+    "agreeTerms": "Mit dem Sichern deines Links akzeptierst du die <terms>Bedingungen für Creator</terms>."
+  },
+  "studio": {
+    "title": "Dein Studio",
+    "yourLink": "Dein Link",
+    "linkHint": "Setze ihn in deine Instagram-Bio. Um ein einzelnes Kochbuch oder Rezept zu verlinken, etwa in einer Story nach einem Reel, kopiere seinen Link unter Produkte oder Rezepte.",
+    "nav": {
+      "home": "Start",
+      "recipes": "Rezepte",
+      "products": "Produkte",
+      "profile": "Profil",
+      "payouts": "Auszahlungen",
+      "sales": "Verkäufe"
+    },
+    "viewStorefront": "Shop ansehen",
+    "quickActions": "Schnellzugriff",
+    "newRecipe": "Neues Rezept",
+    "newProduct": "Neues Produkt",
+    "payoutsCta": "Auszahlungen einrichten",
+    "payoutsFinish": "Einrichtung abschließen",
+    "payoutsSetupBody": "Sobald Auszahlungen eingerichtet sind, kannst du Produkte veröffentlichen.",
+    "payoutsReview": "Stripe prüft deine Auszahlungsdaten.",
+    "newCode": "Neuer Rabattcode",
+    "allSales": "Alle Verkäufe"
+  },
+  "share": {
+    "copy": "Link kopieren",
+    "copied": "Kopiert",
+    "share": "Teilen",
+    "copyManually": "Kopiere diesen Link"
+  },
+  "account": {
+    "title": "Konto",
+    "signedInAs": "Angemeldet als {email}",
+    "subscriptionsTitle": "Abos",
+    "paidUntil": "Bezahlt bis {date}",
+    "pastDue": "Deine letzte Zahlung ist nicht durchgegangen. Aktualisiere deine Karte, um den Zugang zu behalten.",
+    "ended": "Beendet",
+    "manage": "Abo verwalten",
+    "manageLabel": "Abo verwalten: {title}",
+    "deleteTitle": "Konto löschen",
+    "deleteBuyer": "Löscht dein Konto und deine Bibliothek. Das kann nicht rückgängig gemacht werden.",
+    "deleteCreator": "Löscht dein Konto, deinen Shop {url}, alle deine Rezepte, Kochbücher und Fotos und schließt dein Auszahlungskonto. Das kann nicht rückgängig gemacht werden.",
+    "deleteRequest": "Bestätigungslink per E-Mail senden",
+    "deleteSent": "Schau in dein Postfach. Der Bestätigungslink gilt 30 Minuten.",
+    "confirmTitle": "Konto löschen?",
+    "confirmBody": "Dein Konto und alles darin wird endgültig gelöscht.",
+    "confirmButton": "Mein Konto löschen",
+    "deletedTitle": "Dein Konto ist gelöscht",
+    "deletedBody": "Alles ist weg. Danke, dass du mit uns gekocht hast.",
+    "dataTitle": "Deine Daten",
+    "dataBody": "Lade alles, was wir über dich speichern, als Datei herunter.",
+    "dataDownload": "Meine Daten herunterladen",
+    "languageTitle": "Sprache",
+    "languageBody": "Automatisch folgt der Sprache deines Browsers. Eine Sprache, die du hier wählst, gilt auf jedem Gerät, auf dem du dich anmeldest, und für unsere E-Mails."
+  },
+  "library": {
+    "title": "Deine Bibliothek",
+    "emptyTitle": "Noch keine Kochbücher",
+    "emptyBody": "Wenn du ein Kochbuch kaufst, erscheint es hier.",
+    "nav": "Bibliothek",
+    "byCount": "von {name} · {count, plural, one {# Rezept} other {# Rezepte}}",
+    "back": "Zurück zur Bibliothek",
+    "recent": "Zuletzt gekocht",
+    "favourites": "Favoriten"
+  },
+  "email": {
+    "magicLink": {
+      "subject": "Dein Anmeldelink für {app}",
+      "preview": "Tippe, um dich bei {app} anzumelden",
+      "heading": "Bei {app} anmelden",
+      "body": "Tippe auf den Button, um dich anzumelden. Der Link gilt 24 Stunden und kann einmal verwendet werden.",
+      "button": "Anmelden",
+      "ignore": "Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren."
+    },
+    "deleteConfirm": {
+      "subject": "Bestätige das Löschen deines {app}-Kontos",
+      "preview": "Ein Tipp, um das Löschen deines {app}-Kontos zu bestätigen",
+      "heading": "Dein {app}-Konto löschen?",
+      "body": "Tippe zur Bestätigung auf den Button. Der Link gilt 30 Minuten. Beim Löschen werden dein Konto und alles darin entfernt. Das kann nicht rückgängig gemacht werden.",
+      "button": "Löschen bestätigen",
+      "ignore": "Wenn du das nicht angefordert hast, ignoriere diese E-Mail. Dein Konto bleibt, wie es ist."
+    },
+    "deleted": {
+      "subject": "Dein {app}-Konto ist gelöscht",
+      "preview": "Dein {app}-Konto und alles darin sind gelöscht",
+      "heading": "Dein Konto ist gelöscht",
+      "body": "Dein {app}-Konto und alles darin sind gelöscht. Wenn du das nicht warst, antworte auf diese E-Mail."
+    },
+    "welcome": {
+      "subject": "Du bist dabei: {title}",
+      "preview": "{title} von {creator} liegt in deiner Bibliothek bereit",
+      "heading": "Du bist dabei! Los geht's.",
+      "body": "{title} von {creator} ist in deiner {app}-Bibliothek. Tippe auf den Button, um es auf jedem Gerät zu öffnen.",
+      "button": "Mein Kochbuch öffnen",
+      "ignore": "Der Button gilt 24 Stunden. Danach meldest du dich mit dieser E-Mail-Adresse bei {app} an. Deine Quittung kommt in einer separaten E-Mail von Stripe."
+    },
+    "paymentFailed": {
+      "subject": "Deine Zahlung für {title} ist nicht durchgegangen",
+      "preview": "Deine Bank hat die Zahlung für {title} abgelehnt",
+      "heading": "Deine Zahlung ist nicht durchgegangen",
+      "body": "Deine Bank hat die Zahlung für {title} nicht abgeschlossen, es wurde also nichts abgebucht. Du kannst es mit einer anderen Zahlungsart erneut versuchen.",
+      "button": "Erneut versuchen",
+      "ignore": "Wenn du es dir anders überlegt hast, kannst du diese E-Mail ignorieren."
+    },
+    "renewalFailed": {
+      "subject": "Deine Zahlung für {title} ist nicht durchgegangen",
+      "preview": "Aktualisiere deine Karte, um {title} zu behalten",
+      "heading": "Aktualisiere deine Karte, um weiterzukochen",
+      "body": "Wir konnten dein Abo {title} nicht verlängern. Du hast weiter Zugang, während wir es in den nächsten Tagen erneut versuchen. Aktualisiere deine Karte, um es zu behalten.",
+      "button": "Karte aktualisieren",
+      "ignore": "Wenn du sie schon aktualisiert hast, kannst du diese E-Mail ignorieren."
+    },
+    "disputeOpened": {
+      "subject": "Ein Käufer hat eine Zahlung angefochten",
+      "preview": "Der Anteil des Creators wurde zurückgeholt, solange die Anfechtung offen ist",
+      "heading": "Eine Zahlung wurde angefochten",
+      "body": "Die Bank eines Käufers hat eine Anfechtung eröffnet. Wir haben den Anteil des Creators zurückgeholt, solange sie offen ist. Beantworte sie vor Ablauf der Frist im Stripe-Dashboard.",
+      "button": "Bestellung öffnen",
+      "ignore": "Du bekommst diese E-Mail, weil du Admin bist."
+    },
+    "reportReceived": {
+      "subject": "Wir haben deine Meldung erhalten ({app})",
+      "preview": "Wir sehen sie uns an und melden uns bei dir",
+      "heading": "Wir haben deine Meldung erhalten",
+      "body": "Danke, dass du {url} gemeldet hast. Wir prüfen die Meldung und teilen dir unsere Entscheidung mit."
+    },
+    "newSale": {
+      "subject": "Neuer Verkauf: {title} für {amount}",
+      "preview": "Jemand hat gerade {title} gekauft",
+      "heading": "Du hast etwas verkauft!",
+      "body": "Jemand hat gerade {title} für {amount} gekauft. Deine Einnahmen und alle Verkäufe findest du auf deiner Verkaufsseite.",
+      "button": "Meine Verkäufe ansehen",
+      "ignore": "Du kannst diese E-Mails auf deiner Verkaufsseite abschalten."
+    },
+    "payoutReminder": {
+      "subject": "Richte Auszahlungen ein, um zu verkaufen",
+      "preview": "Nur noch ein Schritt, bis du deine Kochbücher verkaufen kannst",
+      "heading": "Nur noch ein Schritt bis zum Verkaufen",
+      "body": "Hallo {name}, verbinde Auszahlungen mit Stripe, damit du deine Kochbücher veröffentlichen und bezahlt werden kannst. Das dauert etwa 5 Minuten auf deinem Handy.",
+      "button": "Auszahlungen einrichten",
+      "ignore": "Schon erledigt? Dann kannst du diese E-Mail ignorieren."
+    },
+    "newRecipes": {
+      "subject": "Neu in {vault}: {count, plural, one {# Rezept} other {# Rezepte}}",
+      "preview": "{count, plural, one {Ein neues Rezept wartet} other {# neue Rezepte warten}} in {vault}",
+      "heading": "Neue Rezepte in {vault}",
+      "body": "{creator} hat {count, plural, one {ein neues Rezept} other {# neue Rezepte}} zu {vault} hinzugefügt: {titles}.",
+      "andMore": "{titles} und {count} weitere",
+      "button": "Jetzt kochen",
+      "ignore": "Du bekommst diese E-Mail, weil du {vault} abonniert hast. Du kannst jederzeit in deinem Konto kündigen."
+    }
+  },
+  "units": {
+    "minutes": "{n} Min.",
+    "hours": "{h} Std.",
+    "hoursMinutes": "{h} Std. {m} Min."
+  },
+  "diets": {
+    "vegan": "Vegan",
+    "vegetarian": "Vegetarisch",
+    "pescatarian": "Pescetarisch",
+    "gluten_free": "Glutenfrei",
+    "dairy_free": "Milchfrei",
+    "nut_free": "Nussfrei",
+    "high_protein": "Proteinreich",
+    "low_carb": "Low Carb"
+  },
+  "recipes": {
+    "title": "Rezepte",
+    "searchPlaceholder": "Deine Rezepte durchsuchen",
+    "emptyTitle": "Noch keine Rezepte",
+    "emptyBody": "Füge dein erstes Rezept hinzu. Die Zutaten kannst du direkt aus deiner Caption einfügen.",
+    "noResults": "Keine passenden Rezepte.",
+    "untitled": "Rezept ohne Titel",
+    "updated": "Bearbeitet am {date}",
+    "notOnStorefront": "Nicht in deinem Shop",
+    "storefrontHint": "Veröffentlichte Rezepte erscheinen in deinem Shop, sobald sie in einem veröffentlichten Kochbuch oder Abo sind. Rezepte, die du dort als kostenlose Vorschau markierst, kann jeder lesen.",
+    "storefrontHintAction": "Kochbuch erstellen"
+  },
+  "recipeEditor": {
+    "title": "Titel",
+    "titlePlaceholder": "Cremige Zitronenpasta",
+    "description": "Beschreibung",
+    "photo": "Foto",
+    "servings": "Portionen",
+    "prepMinutes": "Vorbereitung (Min.)",
+    "cookMinutes": "Kochen (Min.)",
+    "ingredients": "Zutaten",
+    "amount": "Menge",
+    "unit": "Einheit",
+    "item": "Zutat",
+    "note": "Hinweis",
+    "notePlaceholder": "fein gehackt",
+    "addIngredient": "Zutat hinzufügen",
+    "addSection": "Abschnitt hinzufügen",
+    "sectionName": "Name des Abschnitts",
+    "sectionPlaceholder": "Für die Soße",
+    "pasteLabel": "Zutaten einfügen",
+    "pasteHint": "Eine pro Zeile. Zeilen mit \":\" am Ende beginnen einen Abschnitt.",
+    "pasteAdd": "Zur Liste hinzufügen",
+    "steps": "Schritte",
+    "step": "Schritt {n}",
+    "addStep": "Schritt hinzufügen",
+    "timerMinutes": "Timer (Min.)",
+    "timerDetected": "Timer aus dem Text vorgeschlagen",
+    "tags": "Tags",
+    "tagsHint": "Mit Kommas trennen: Pasta, schnell, Sommer",
+    "diets": "Ernährung",
+    "nutrition": "Nährwerte pro Portion",
+    "kcal": "kcal",
+    "protein": "Eiweiß (g)",
+    "carbs": "Kohlenhydrate (g)",
+    "fat": "Fett (g)",
+    "reelUrl": "Link zu Reel oder Video",
+    "reelHint": "Erscheint beim Rezept als „Reel ansehen“.",
+    "publish": "Veröffentlicht",
+    "publishHint": "Veröffentlichte Rezepte können zu Produkten hinzugefügt und verkauft werden.",
+    "deleteConfirm": "Dieses Rezept löschen? Das kann nicht rückgängig gemacht werden.",
+    "problems": {
+      "title": "Gib einen Titel ein.",
+      "ingredients": "Füge mindestens eine Zutat hinzu.",
+      "ingredientItem": "Jede Zutatenzeile braucht einen Namen.",
+      "steps": "Füge mindestens einen Schritt hinzu."
+    },
+    "cannotPublish": "Noch nicht bereit zum Veröffentlichen:",
+    "checkAmount": "Prüfe die Menge: Sie war in der Caption nicht eindeutig.",
+    "import": {
+      "title": "Aus einer Caption ausfüllen",
+      "caption": "Caption oder Transkript",
+      "hint": "Füge den Text aus deinem Reel oder Video ein. Mengen werden nie erfunden: Fehlende sind gelb markiert, damit du sie prüfen kannst.",
+      "run": "Rezept ausfüllen",
+      "working": "Wird gelesen…",
+      "wait": "Deine Caption wird gelesen. Das dauert ein paar Sekunden.",
+      "done": "Fertig. Prüfe das Rezept, bevor du es veröffentlichst.",
+      "doneReview": "Fertig. {count, plural, one {# Zutat braucht} other {# Zutaten brauchen}} eine Menge: Sieh dir die gelb markierten Zeilen an.",
+      "replaceConfirm": "Den Inhalt dieses Rezepts durch das Rezept aus der Caption ersetzen? Foto und Reel-Link bleiben.",
+      "unavailable": "Der KI-Import ist noch nicht eingerichtet. Du kannst das Rezept trotzdem von Hand ausfüllen."
+    }
+  },
+  "image": {
+    "choose": "Foto wählen",
+    "replace": "Ersetzen",
+    "remove": "Foto entfernen",
+    "dropHint": "Foto ablegen, einfügen oder wählen",
+    "uploading": "Wird hochgeladen…"
+  },
+  "products": {
+    "title": "Produkte",
+    "emptyTitle": "Noch keine Produkte",
+    "emptyBody": "Bündle deine Rezepte zu einem Kochbuch oder einem Monatsclub.",
+    "recipes": "{count, plural, one {# Rezept} other {# Rezepte}}",
+    "codes": "Codes"
+  },
+  "productEditor": {
+    "type": "Art",
+    "cookbook": "Kochbuch",
+    "cookbookHint": "Einmalkauf",
+    "subscription": "Abo",
+    "subscriptionHint": "Neue Rezepte jeden Monat oder jedes Jahr",
+    "title": "Titel",
+    "titlePlaceholder": "Proteinreiche Abendessen",
+    "slug": "Link",
+    "description": "Beschreibung",
+    "cover": "Cover",
+    "price": "Preis (€, inkl. MwSt.)",
+    "interval": "Abrechnung",
+    "month": "Monatlich",
+    "year": "Jährlich",
+    "recipes": "Rezepte",
+    "recipesHint": "Bis zu 3 können kostenlose Vorschauen sein, die jeder öffnen kann.",
+    "previewToggle": "Kostenlose Vorschau",
+    "addRecipes": "Rezepte hinzufügen",
+    "noRecipesLeft": "Alle deine Rezepte sind in diesem Produkt.",
+    "draftRecipe": "Entwurf",
+    "publish": "Veröffentlichen",
+    "unpublish": "Zurückziehen",
+    "archive": "Archivieren",
+    "deleteDraft": "Entwurf löschen",
+    "deleteConfirm": "Diesen Produktentwurf löschen?",
+    "statusLive": "Live in deinem Shop",
+    "statusDraft": "Entwurf: nur für dich sichtbar",
+    "statusArchived": "Archiviert: in deinem Shop ausgeblendet",
+    "create": "Produkt erstellen"
+  },
+  "profile": {
+    "title": "Profil",
+    "handle": "Name im Link",
+    "handleHint": "Wenn du ihn änderst, funktioniert der Link in deiner Bio nicht mehr, bis du ihn aktualisierst.",
+    "displayName": "Name",
+    "bio": "Bio",
+    "avatar": "Profilfoto",
+    "cover": "Titelbild",
+    "socials": "Social-Media-Links",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "website": "Website",
+    "brandColor": "Markenfarbe",
+    "brandColorHint": "Für Buttons in deinem Shop. Wenn nötig, dunkeln wir sie ab, damit Text lesbar bleibt.",
+    "livePreview": "Vorschau",
+    "openStorefront": "Meinen Shop öffnen"
+  },
+  "storefront": {
+    "freeRecipes": "Kostenlose Rezepte",
+    "products": "Kochbücher",
+    "empty": "Noch nichts im Angebot. Schau bald wieder vorbei!",
+    "madeWith": "Erstellt mit {app}",
+    "madeWithLabel": "Erstellt mit",
+    "subscription": "Abo",
+    "perInterval": "{price}/{interval, select, month {Monat} other {Jahr}}",
+    "notFoundTitle": "Diesen Shop gibt es hier nicht",
+    "notFoundBody": "Der Link ist vielleicht falsch, oder der Creator hat ihn geändert."
+  },
+  "product": {
+    "by": "von {name}",
+    "getCookbook": "Kochbuch holen – {price}",
+    "join": "Für {price} beitreten",
+    "renews": "Verlängert sich automatisch für {price}. Jederzeit in deinem Konto kündbar.",
+    "inside": "Was drin ist",
+    "recipeCount": "{count, plural, one {# Rezept} other {# Rezepte}}",
+    "timeRange": "{min}–{max} pro Rezept",
+    "timeSingle": "{time} pro Rezept",
+    "includesPdf": "Mit PDF",
+    "anyPhone": "Funktioniert auf jedem Handy",
+    "freePreview": "Kostenlos",
+    "locked": "Nach dem Kauf freigeschaltet",
+    "faq": "Fragen",
+    "faqRefundQ": "Kann ich mein Geld zurückbekommen?",
+    "faqRefundA": "Ja, innerhalb von 14 Tagen, wenn du weniger als 3 Rezepte geöffnet hast. Schreib uns einfach eine E-Mail.",
+    "faqAccessQ": "Wie bekomme ich Zugang?",
+    "faqAccessA": "Direkt nach dem Bezahlen öffnet sich dein Kochbuch im Browser. Wir schicken dir außerdem einen Anmeldelink per E-Mail, damit es auf jedem Gerät funktioniert.",
+    "faqPdfQ": "Gibt es ein PDF?",
+    "faqPdfA": "Ja. Du kannst das ganze Kochbuch in deiner Bibliothek als PDF herunterladen.",
+    "faqCancelQ": "Wie kündige ich ein Abo?",
+    "faqCancelA": "Jederzeit, mit einem Klick in deinem Konto. Du behältst den Zugang bis zum Ende des bezahlten Zeitraums.",
+    "notFoundTitle": "Dieses Kochbuch ist nicht verfügbar",
+    "notFoundBody": "Es wurde vielleicht entfernt, oder der Link ist falsch.",
+    "waiver": "Ich möchte sofortigen Zugang und weiß, dass ich mein Widerrufsrecht verliere, sobald der Zugang beginnt.",
+    "toCheckout": "Sichere Kasse wird geöffnet…",
+    "openInLibrary": "In deiner Bibliothek öffnen",
+    "yourProduct": "Das ist dein Kochbuch. Käufer sehen hier den Kaufen-Button.",
+    "editInStudio": "Im Studio bearbeiten",
+    "unavailable": "Gerade nicht erhältlich. Schau bald wieder vorbei.",
+    "agreeTerms": "Mit dem Kauf akzeptierst du die <terms>AGB</terms> und die <privacy>Datenschutzerklärung</privacy>.",
+    "haveCode": "Hast du einen Rabattcode?",
+    "codeLabel": "Rabattcode",
+    "applyCode": "Einlösen",
+    "codeApplied": "{code}: {percent} % Rabatt, vorher {was}",
+    "codeFirstPayment": "{code}: erste Zahlung {price}",
+    "codeNotValid": "Dieser Code gilt hier nicht. Du zahlst den normalen Preis."
+  },
+  "recipe": {
+    "servings": "{count, plural, one {# Portion} other {# Portionen}}",
+    "prep": "Vorbereitung",
+    "cook": "Kochen",
+    "total": "Gesamt",
+    "ingredients": "Zutaten",
+    "steps": "Zubereitung",
+    "nutrition": "Pro Portion",
+    "watchReel": "Reel ansehen",
+    "fromProduct": "Aus {title}",
+    "getFull": "Alle Rezepte holen",
+    "lockedTitle": "Das ganze Rezept steckt in {title}",
+    "lockedCounts": "{ingredients, plural, one {# Zutat} other {# Zutaten}} · {steps, plural, one {# Schritt} other {# Schritte}}",
+    "unlock": "Mit {title} freischalten – {price}",
+    "unlockJoin": "{title} für {price} beitreten",
+    "macros": {
+      "kcal": "kcal",
+      "protein_g": "Eiweiß",
+      "carbs_g": "Kohlenhydrate",
+      "fat_g": "Fett"
+    }
+  },
+  "payouts": {
+    "title": "Auszahlungen",
+    "noneTitle": "Lass dich für deine Rezepte bezahlen",
+    "noneBody": "Stripe zahlt deine Einnahmen direkt auf dein Bankkonto. Die Einrichtung dauert etwa 5 Minuten: Name, Adresse, Geburtsdatum und Bankdaten.",
+    "country": "Wo wohnst du?",
+    "countryHint": "Wir können Creator in der EU, im EWR und im Vereinigten Königreich auszahlen.",
+    "start": "Auszahlungen einrichten",
+    "actionTitle": "Einrichtung abschließen",
+    "actionBody": "Stripe braucht noch ein paar Angaben, bevor es dich auszahlen kann. Danach kannst du Produkte veröffentlichen.",
+    "finish": "Einrichtung abschließen",
+    "check": "Erneut prüfen",
+    "reviewTitle": "Stripe prüft deine Angaben",
+    "reviewBody": "Das dauert meist ein paar Minuten. Wir aktualisieren diese Seite, sobald es fertig ist.",
+    "readyTitle": "Auszahlungen bereit",
+    "readyBody": "Du kannst Produkte veröffentlichen. Stripe zahlt deine Einnahmen automatisch auf dein Bankkonto.",
+    "dashboard": "Stripe-Dashboard öffnen",
+    "rejectedTitle": "Stripe kann dich noch nicht auszahlen",
+    "rejectedBody": "Stripe konnte dieses Konto nicht verifizieren. Öffne dein Stripe-Dashboard für Details oder schreib uns, dann helfen wir dir.",
+    "stripeNote": "Zahlungen und Auszahlungen laufen über Stripe. Deine Bankdaten sehen wir nie."
+  },
+  "checkout": {
+    "paidTitle": "Du bist dabei! Los geht's.",
+    "paidBody": "{title} liegt in deiner Bibliothek bereit.",
+    "open": "Mein Kochbuch öffnen",
+    "emailToo": "Wir haben dir außerdem einen Link geschickt, damit du es auf jedem Gerät öffnen kannst.",
+    "checkEmail": "Wir haben dir einen Link zu deinem Kochbuch geschickt. Melde dich mit derselben E-Mail-Adresse auf jedem Gerät an.",
+    "logIn": "Anmelden",
+    "waitingTitle": "Zahlung erhalten",
+    "waitingBody": "Wir schalten dein Kochbuch frei. Das dauert ein paar Sekunden.",
+    "unlocking": "Wird freigeschaltet…",
+    "slow": "Das dauert länger als üblich. Dein Kochbuch kommt in ein paar Minuten per E-Mail.",
+    "pendingTitle": "Deine Zahlung ist unterwegs",
+    "pendingBody": "Banküberweisungen können ein paar Werktage dauern. Wir schicken dir eine E-Mail, sobald dein Kochbuch bereit ist.",
+    "failedTitle": "Deine Zahlung ist nicht durchgegangen",
+    "failedBody": "Es wurde nichts abgebucht. Du kannst es mit einer anderen Zahlungsart erneut versuchen.",
+    "unknownTitle": "Wir konnten diese Zahlung nicht finden",
+    "unknownBody": "Der Link scheint unvollständig zu sein. Wenn du bezahlt hast, findest du dein Kochbuch in deinem Postfach.",
+    "home": "Zur Startseite"
+  },
+  "buyerNav": {
+    "label": "Deine Rezepte",
+    "library": "Bibliothek",
+    "search": "Suche",
+    "shoppingList": "Einkaufsliste",
+    "account": "Konto"
+  },
+  "vault": {
+    "servings": "Portionen",
+    "servingsCount": "{count, plural, one {# Portion} other {# Portionen}}",
+    "fewer": "Weniger Portionen",
+    "more": "Mehr Portionen",
+    "units": "Einheiten",
+    "metric": "Metrisch",
+    "us": "US",
+    "addToList": "Zur Einkaufsliste",
+    "added": "Zur Einkaufsliste hinzugefügt.",
+    "viewList": "Liste ansehen",
+    "favorite": "Favorit",
+    "startCooking": "Jetzt kochen"
+  },
+  "cook": {
+    "close": "Kochmodus schließen",
+    "stepOf": "{n} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "done": "Fertig",
+    "youNeed": "Zutaten für diesen Schritt",
+    "startTimer": "Timer starten · {time}",
+    "timerLabel": "Schritt {n}",
+    "timers": "Timer",
+    "timerDone": "Fertig!",
+    "dismiss": "Timer für {label} schließen",
+    "wakeUnsupported": "Dieser Browser kann deinen Bildschirm nicht anlassen. Stell die automatische Sperre beim Kochen auf Nie.",
+    "noSteps": "Dieses Rezept hat noch keine Schritte."
+  },
+  "shoppingList": {
+    "title": "Einkaufsliste",
+    "emptyTitle": "Deine Liste ist leer",
+    "emptyBody": "Öffne ein Rezept und tippe auf „Zur Einkaufsliste“. Hier wird alles zusammengerechnet, nach Gang sortiert.",
+    "emptyAction": "Zu deiner Bibliothek",
+    "share": "Liste kopieren",
+    "copied": "Kopiert. Füge sie überall ein.",
+    "clearChecked": "Abgehakte entfernen",
+    "aisles": {
+      "produce": "Obst und Gemüse",
+      "dairy": "Milchprodukte und Eier",
+      "meat": "Fleisch und Fisch",
+      "pantry": "Vorrat",
+      "spices": "Gewürze",
+      "other": "Sonstiges"
+    }
+  },
+  "search": {
+    "title": "Suche",
+    "label": "Deine Rezepte durchsuchen",
+    "placeholder": "Rezept, Zutat oder Tag",
+    "under": "Unter {minutes} Min.",
+    "sort": "Sortieren",
+    "newest": "Neueste",
+    "quickest": "Schnellste",
+    "noResults": "Keine passenden Rezepte. Versuche es mit weniger Filtern.",
+    "nothingOwned": "Rezepte aus gekauften Kochbüchern erscheinen hier."
+  },
+  "admin": {
+    "nav": "Admin",
+    "overview": {
+      "title": "Übersicht",
+      "revenue": "Umsatz",
+      "noSales": "Noch keine bezahlten Bestellungen.",
+      "orders": "Bezahlte Bestellungen",
+      "gross": "Berechnet",
+      "refunded": "Erstattet",
+      "tax": "MwSt. (abzuführen)",
+      "stripeFees": "Stripe-Gebühren",
+      "platformFees": "Plattformgebühren",
+      "creatorNet": "An Creator gesendet",
+      "kept": "Bei der Plattform verblieben",
+      "keptHint": "Bei der Plattform verblieben = berechnet − erstattet − Stripe-Gebühren − an Creator gesendet. Enthält die abzuführende MwSt. und sollte vor Anfechtungsgebühren dem Stripe-Guthaben entsprechen.",
+      "byStatus": "Bestellungen nach Status",
+      "disputes": "Offene Anfechtungen",
+      "openReports": "{count, plural, one {# offene Meldung} other {# offene Meldungen}}"
+    },
+    "orders": {
+      "title": "Bestellungen",
+      "search": "Suchen",
+      "searchHint": "E-Mail, @name, Bestell-ID oder eine Stripe-ID (ch_, pi_, cs_, in_, sub_, tr_)",
+      "status": "Status",
+      "anyStatus": "Jeder Status",
+      "filter": "Anzeigen",
+      "none": "Keine Bestellungen gefunden.",
+      "deletedProduct": "Gelöschtes Kochbuch",
+      "deletedBuyer": "Gelöschtes Konto",
+      "limited": "Die neuesten {count} werden angezeigt. Suche oder filtere, um ältere zu finden."
+    },
+    "order": {
+      "title": "Bestellung",
+      "product": "Kochbuch",
+      "creator": "Creator",
+      "buyer": "Käufer",
+      "country": "Land",
+      "created": "Erstellt",
+      "paid": "Bezahlt",
+      "total": "Gesamt",
+      "discount": "Rabatt",
+      "tax": "MwSt.",
+      "stripeFee": "Stripe-Gebühr",
+      "platformFee": "Plattformgebühr",
+      "creatorAmount": "Anteil des Creators",
+      "creatorReversed": "Vom Creator zurückgeholt",
+      "refunded": "Erstattet",
+      "waiver": "Verzicht auf Widerruf",
+      "deleted": "Gelöscht",
+      "openInStripe": "In Stripe öffnen",
+      "stripeIds": "Stripe-IDs",
+      "refundTitle": "Erstattung",
+      "policyYes": "Innerhalb der Erstattungsregeln.",
+      "policyNo": "Außerhalb der Erstattungsregeln (14 Tage, weniger als 3 Rezepte geöffnet).",
+      "policyFacts": "{opened, plural, one {# Rezept} other {# Rezepte}} geöffnet, {window, select, in {innerhalb von 14 Tagen bezahlt} other {vor mehr als 14 Tagen bezahlt}}.",
+      "refundAmount": "Betrag ({currency})",
+      "refundHint": "Der volle Betrag beendet den Zugang des Käufers. Ein Teilbetrag lässt den Zugang bestehen. Der Creator gibt denselben Anteil zurück.",
+      "refundHintSubscription": "Der volle Betrag beendet den Zugang des Käufers und kündigt das Abo. Ein Teilbetrag lässt beides bestehen. Der Creator gibt denselben Anteil zurück.",
+      "refundConfirm": "Ich habe diese Erstattung geprüft. Sie kann nicht rückgängig gemacht werden.",
+      "refund": "Erstatten",
+      "refunding": "Wird erstattet…",
+      "refundSent": "Erstattung an Stripe gesendet. Die Bestellung aktualisiert sich in ein paar Sekunden: Lade neu, um sie zu sehen."
+    },
+    "creators": {
+      "title": "Creator",
+      "none": "Noch keine Creator.",
+      "facts": "Seit {since} · {sales, plural, one {# Verkauf} other {# Verkäufe}} · Auszahlungen: {payouts}",
+      "active": "Live",
+      "pending": "Ausstehend",
+      "suspended": "Gesperrt",
+      "suspend": "Sperren",
+      "reactivate": "Reaktivieren",
+      "fee": "Gebühr (%)",
+      "saveFee": "Gebühr speichern",
+      "feeSaved": "Gespeichert"
+    },
+    "reports": {
+      "title": "Meldungen",
+      "none": "Keine Meldungen.",
+      "howTo": "Sieh dir die Seite an. Wenn sie gegen das Gesetz oder die Rechte anderer verstößt, bitte den Creator, sie zu entfernen, oder sperre ihn unter Creator. Antworte der meldenden Person per E-Mail und schließe dann die Meldung.",
+      "status": {
+        "open": "Offen",
+        "resolved": "Erledigt",
+        "dismissed": "Abgewiesen"
+      },
+      "reasons": {
+        "copyright": "Urheberrecht",
+        "illegal": "Rechtswidrig",
+        "other": "Sonstiges"
+      },
+      "resolve": "Erledigt",
+      "dismiss": "Abweisen"
+    },
+    "reviews": {
+      "title": "Bewertungen",
+      "none": "Noch keine Bewertungen.",
+      "hidden": "Ausgeblendet",
+      "hide": "Ausblenden",
+      "show": "Wieder anzeigen"
+    }
+  },
+  "legal": {
+    "nav": {
+      "label": "Rechtliches",
+      "imprint": "Impressum",
+      "privacy": "Datenschutz",
+      "terms": "AGB",
+      "creatorTerms": "Bedingungen für Creator",
+      "report": "Inhalt melden"
+    },
+    "draft": "Entwurf: Diese Angaben und Texte werden noch ergänzt und geprüft.",
+    "updated": "Stand: {date}",
+    "imprint": {
+      "title": "Impressum",
+      "sections": [
+        {
+          "h": "Angaben gemäß § 5 DDG",
+          "p": ["{owner}", "{address}"]
+        },
+        {
+          "h": "Kontakt",
+          "p": ["E-Mail: {email}", "Telefon: {phone}"]
+        },
+        {
+          "h": "Umsatzsteuer-ID",
+          "p": ["Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz (UStG): {vatId}"]
+        },
+        {
+          "h": "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV",
+          "p": ["{owner}, {address}"]
+        },
+        {
+          "h": "Inhalte der Creator",
+          "p": [
+            "Shops, Kochbücher und Rezepte werden von unabhängigen Creatorn erstellt, die dafür verantwortlich sind. Um Inhalte zu melden, die gegen das Gesetz oder die Rechte anderer verstoßen, nutze den Link „Inhalt melden“ auf der Seite oder schreib an {email}."
+          ]
+        },
+        {
+          "h": "Verbraucherstreitbeilegung",
+          "p": [
+            "Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "sections": [
+        {
+          "h": "Wer verantwortlich ist",
+          "p": [
+            "{app} wird betrieben von {owner}, {address} („wir“). Für alle Fragen zu deinen Daten schreib an {email}."
+          ]
+        },
+        {
+          "h": "Was wir erheben und warum",
+          "p": [
+            "Konto: deine E-Mail-Adresse und, falls du ihn angibst, dein Name. Damit melden wir dich über Links per E-Mail an und geben dir Zugang zu deinen Käufen (Art. 6 Abs. 1 lit. b DSGVO). Bei der Anmeldung speichern wir die Sitzung mit deiner IP-Adresse und deinem Browsernamen, um dein Konto zu schützen (Art. 6 Abs. 1 lit. f DSGVO).",
+            "Käufe: was du gekauft hast, Preis, Mehrwertsteuer, dein Land und die Zahlungsreferenzen. Zahlungen wickelt Stripe ab; deine Karten- oder Bankdaten sehen wir nie. Wir brauchen diese Daten, um dir zu verkaufen, und müssen Rechnungen und Bestellunterlagen nach Steuerrecht aufbewahren (Art. 6 Abs. 1 lit. b und c DSGVO).",
+            "Kochen: Rezepte, die du öffnest, Favoriten und deine Einkaufsliste, damit die App auf all deinen Geräten funktioniert (Art. 6 Abs. 1 lit. b DSGVO). Die Zahl der geöffneten Rezepte entscheidet außerdem über Erstattungen nach unseren AGB. Portionen und Einheiten, die du wählst, werden nur auf deinem Gerät gespeichert.",
+            "Creator: dein Shop-Profil, Rezepte, Fotos und Verkäufe. Stripe erhebt die für Auszahlungen nötigen Identitäts- und Bankdaten und teilt uns nur mit, ob Auszahlungen bereit sind.",
+            "Meldungen: Wenn du Inhalte meldest, dein Name, deine E-Mail-Adresse und deine Nachricht, um die Meldung zu bearbeiten und dir zu antworten (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit dem Digital Services Act).",
+            "Technische Daten: Unser Server führt kurze Protokolle, und Fehler werden ohne E-Mail-Adressen an Sentry gemeldet, damit wir den Dienst stabil und sicher betreiben können (Art. 6 Abs. 1 lit. f DSGVO). Besuche zählen wir mit PostHog (EU) im cookielosen Modus: keine Cookies, kein Profil von dir, nur zusammengefasste Statistiken (Art. 6 Abs. 1 lit. f DSGVO)."
+          ]
+        },
+        {
+          "h": "Cookies und Speicher auf deinem Gerät",
+          "p": [
+            "Wir setzen höchstens zwei Cookies, beide für Funktionen, die du nutzt: die Anmeldesitzung und deine Sprache, falls du eine wählst. Deine Portionen und Einheiten werden im Speicher deines Browsers abgelegt, weil du sie einstellst. Wir verwenden keine Tracking- oder Werbe-Cookies, daher gibt es nichts einzuwilligen und kein Cookie-Banner."
+          ]
+        },
+        {
+          "h": "Wer Daten für uns verarbeitet",
+          "p": [
+            "Hetzner Online (Deutschland): Server und Datenbank. Ploi (Niederlande): Serververwaltung. Amazon Web Services (Frankfurt, Deutschland): Speicherung der Fotos. Namecheap Private Email: Versand unserer E-Mails. Stripe (Irland und USA): Zahlungen, Mehrwertsteuer und Auszahlungen an Creator. Sentry (USA): Fehlerberichte. PostHog (EU): cookielose Statistiken. Anthropic (USA): nur wenn ein Creator den KI-Rezeptimport nutzt, der Text, den dieser Creator einfügt; niemals Daten von Käufern.",
+            "Alle arbeiten auf Grundlage eines Auftragsverarbeitungsvertrags. Wenn Daten die EU verlassen, sind sie durch das EU-US Data Privacy Framework oder die EU-Standardvertragsklauseln geschützt."
+          ]
+        },
+        {
+          "h": "Wie lange wir Daten speichern",
+          "p": [
+            "Deine Kontodaten, bis du dein Konto löschst. Bestellungen und Rechnungen 10 Jahre, wie es das deutsche Steuerrecht verlangt (§ 147 AO, § 257 HGB); nach dem Löschen deines Kontos sind sie nicht mehr mit dir verknüpft. Anmeldelinks 24 Stunden, Sitzungen bis zu 60 Tage, Serverprotokolle und Backups 14 Tage, Meldungen 3 Jahre nach ihrem Abschluss."
+          ]
+        },
+        {
+          "h": "Deine Rechte",
+          "p": [
+            "Du kannst Auskunft über deine Daten, Berichtigung, Löschung, Einschränkung und eine Kopie zur Mitnahme verlangen und der Verarbeitung auf Grundlage unserer berechtigten Interessen widersprechen. Auf deiner Kontoseite kannst du deine Daten jederzeit selbst herunterladen und dein Konto löschen.",
+            "Du kannst dich außerdem bei einer Datenschutzaufsichtsbehörde beschweren, zum Beispiel bei der an deinem Wohnort."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "AGB für Käufer",
+      "sections": [
+        {
+          "h": "Bei wem du kaufst",
+          "p": [
+            "Diese Bedingungen gelten für Käufe auf {app}, betrieben von {owner}, {address}. Du kaufst bei uns, in unserem Namen; die Rezepte stammen von unabhängigen Creatorn, die für ihre Inhalte verantwortlich sind."
+          ]
+        },
+        {
+          "h": "Preise und Bezahlung",
+          "p": [
+            "Die Preise enthalten die Mehrwertsteuer. Du bezahlst über Stripe; Stripe schickt dir Quittung und Rechnung per E-Mail. Der Vertrag kommt zustande, sobald deine Zahlung bestätigt ist, und du bekommst sofort Zugang."
+          ]
+        },
+        {
+          "h": "Dein Widerrufsrecht",
+          "p": [
+            "Als Verbraucher in der EU hast du normalerweise 14 Tage Zeit, einen Kauf zu widerrufen. Bei digitalen Inhalten erlischt dieses Recht mit Beginn des Zugangs, wenn du dem sofortigen Zugang ausdrücklich zugestimmt und bestätigt hast, dass du dein Widerrufsrecht verlierst. Vor jedem Kauf bitten wir dich, dies per Häkchen zu bestätigen, und speichern, wann du es getan hast.",
+            "Wenn du nicht zugestimmt hast, kannst du innerhalb von 14 Tagen nach dem Kauf ohne Angabe von Gründen widerrufen, indem du an {email} schreibst (zum Beispiel: „Ich widerrufe meinen Kauf von [Kochbuch] vom [Datum]“). Wir erstatten dir den Betrag dann innerhalb von 14 Tagen über dieselbe Zahlungsart."
+          ]
+        },
+        {
+          "h": "Was du mit den Rezepten tun darfst",
+          "p": [
+            "Du bekommst eine persönliche Lizenz, die gekauften Rezepte zum eigenen Kochen auf all deinen Geräten zu nutzen. Du darfst dein Konto oder Dateien nicht teilen, die Rezepte nicht weiterverkaufen, veröffentlichen oder weitergeben und nicht massenhaft kopieren, auch nicht zum Training von KI."
+          ]
+        },
+        {
+          "h": "Abos",
+          "p": [
+            "Ein Abo verlängert sich zum beim Abschluss angezeigten Preis und Intervall, bis du kündigst. Du kannst jederzeit mit einem Klick auf deiner Kontoseite kündigen; du behältst den Zugang bis zum Ende des bezahlten Zeitraums. Schlägt eine Verlängerungszahlung fehl, versuchen wir es einige Tage lang erneut und beenden dann das Abo."
+          ]
+        },
+        {
+          "h": "Erstattungen",
+          "p": [
+            "Zusätzlich zu deinen gesetzlichen Rechten erstatten wir einen Kauf auf Anfrage innerhalb von 14 Tagen, wenn du weniger als 3 seiner Rezepte geöffnet hast. Schreib an {email}. Eine Erstattung oder eine Zahlung, die du bei deiner Bank anfechtest, beendet den Zugang zu dem Gekauften."
+          ]
+        },
+        {
+          "h": "Änderungen und Verfügbarkeit",
+          "p": [
+            "Creator können ihre Rezepte mit der Zeit verbessern. Müssen wir ein Kochbuch entfernen, etwa weil es Rechte anderer verletzt hat, kann dein Zugang enden; schreib uns, und wir finden eine faire Lösung, wie es das Gesetz verlangt."
+          ]
+        },
+        {
+          "h": "Lebensmittel und Allergien",
+          "p": [
+            "Rezepte sind Vorschläge der Creator. Prüfe die Zutaten selbst auf Allergien und Unverträglichkeiten und beachte die üblichen Regeln der Lebensmittelhygiene."
+          ]
+        },
+        {
+          "h": "Haftung",
+          "p": [
+            "Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit und nach dem Produkthaftungsgesetz. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung einer wesentlichen Vertragspflicht, begrenzt auf den für diese Art von Vertrag typischen und vorhersehbaren Schaden."
+          ]
+        },
+        {
+          "h": "Schlussbestimmungen",
+          "p": [
+            "Es gilt deutsches Recht; wenn du Verbraucher bist, bleibt der zwingende Verbraucherschutz des Landes, in dem du lebst, anwendbar. Wir können diese Bedingungen für künftige Käufe ändern; über Änderungen, die dein Abo betreffen, informieren wir dich vorab per E-Mail."
+          ]
+        }
+      ]
+    },
+    "creatorTerms": {
+      "title": "Bedingungen für Creator",
+      "sections": [
+        {
+          "h": "Geltungsbereich",
+          "p": [
+            "Diese Bedingungen gelten, wenn du Rezepte auf {app} verkaufst, betrieben von {owner}, {address}. Du musst mindestens 18 Jahre alt sein und in einem Land ausgezahlt werden, das wir unterstützen."
+          ]
+        },
+        {
+          "h": "Wie der Verkauf funktioniert",
+          "p": [
+            "Käufer kaufen bei uns, in unserem Namen. Wir nehmen den Preis und die Mehrwertsteuer ein, führen die Mehrwertsteuer an das Finanzamt ab und senden dir deinen Anteil an jedem Verkauf."
+          ]
+        },
+        {
+          "h": "Dein Anteil",
+          "p": [
+            "Dein Anteil ist der Preis ohne Mehrwertsteuer, abzüglich unserer Plattformgebühr (10 %, sofern nicht anders vereinbart; dein Studio zeigt deinen Satz) und abzüglich der Stripe-Gebühr für diese Zahlung. Beispiel: Ein Kochbuch für 19 €, verkauft in Deutschland, enthält 3,03 € Mehrwertsteuer; von den verbleibenden 15,97 € beträgt die Gebühr 1,60 € und die Stripe-Gebühr etwa 0,50 €, du bekommst also etwa 13,87 €. Ein neuer Gebührensatz gilt nur für Verkäufe, nachdem wir ihn dir mitgeteilt haben."
+          ]
+        },
+        {
+          "h": "Auszahlungen über Stripe",
+          "p": [
+            "Auszahlungen laufen über Stripe, das deine Identität und dein Bankkonto prüft. Mit der Einrichtung von Auszahlungen akzeptierst du die Stripe Connected Account Agreement (stripe.com/connect-account/legal), die die Stripe Services Agreement einschließt. Stripe zahlt deinen Anteil nach seinem Zeitplan auf dein Bankkonto."
+          ]
+        },
+        {
+          "h": "Erstattungen und Anfechtungen",
+          "p": [
+            "Bekommt ein Käufer Geld zurück, durch eine Erstattung oder eine Anfechtung bei der Bank, holen wir denselben Teil deines Anteils zurück. Gewinnen wir eine Anfechtung, bekommst du ihn wieder. Die Stripe-Gebühren für Erstattungen und Anfechtungen tragen wir."
+          ]
+        },
+        {
+          "h": "Deine Inhalte",
+          "p": [
+            "Deine Rezepte, Fotos und Texte bleiben deine. Du erlaubst uns, sie zu speichern, anzuzeigen, zu formatieren, als Vorschau zu zeigen, zu verkaufen und auszuliefern (auch als PDF), solange sie auf {app} sind und für Käufer, die sie gekauft haben, und Teile davon zu zeigen, um für deinen Shop zu werben.",
+            "Du bestätigst, dass du alle Rechte an deinen Uploads hast, dass sie gegen kein Gesetz und keine Rechte anderer verstoßen und dass die Zutatenangaben nach deinem Wissen korrekt sind. Du bist für deine Inhalte verantwortlich."
+          ]
+        },
+        {
+          "h": "Meldungen, Entfernung und Sperrung",
+          "p": [
+            "Wenn wir eine Meldung erhalten oder Inhalte finden, die gegen das Gesetz oder diese Bedingungen verstoßen, können wir sie entfernen oder deinen Shop sperren. Wir teilen dir den Grund per E-Mail mit, und du kannst antworten, damit wir es erneut prüfen. Käufer behalten, was sie schon gekauft haben, soweit das Gesetz es erlaubt."
+          ]
+        },
+        {
+          "h": "Steuern und Meldepflichten",
+          "p": [
+            "Du bist für die Steuern auf deinen Anteil verantwortlich. Nach EU-Recht (DAC7) müssen wir Identität und Einnahmen der Verkäufer jährlich an das Finanzamt melden; die Angaben stammen aus deiner Auszahlungseinrichtung."
+          ]
+        },
+        {
+          "h": "Beendigung",
+          "p": [
+            "Du kannst dein Konto jederzeit löschen; dein Shop geht dann offline, und die Abos deiner Abonnenten enden. Wir können diesen Vertrag mit 30 Tagen Frist kündigen, bei einem schweren Verstoß auch sofort."
+          ]
+        },
+        {
+          "h": "Haftung und Recht",
+          "p": ["Unsere Haftung entspricht der in den AGB für Käufer. Es gilt deutsches Recht."]
+        }
+      ]
+    }
+  },
+  "report": {
+    "title": "Inhalt melden",
+    "subtitle": "Melde uns einen Shop, ein Kochbuch oder ein Rezept, das gegen das Gesetz oder die Rechte anderer verstößt, zum Beispiel kopierte Rezepte oder Fotos.",
+    "page": "Seite",
+    "pageHint": "Die Adresse auf {domain}, zum Beispiel /@marie/winter-soups",
+    "reason": "Was stimmt nicht",
+    "choose": "Bitte wählen",
+    "reasons": {
+      "copyright": "Es kopiert meine (oder die meines Mandanten) Rezepte oder Fotos",
+      "illegal": "Es ist aus einem anderen Grund rechtswidrig",
+      "other": "Etwas anderes"
+    },
+    "details": "Beschreibung",
+    "detailsHint": "Was genau ist das Problem, und warum? Bei Urheberrecht: Was gehört dir, und wo wurde es zuerst veröffentlicht?",
+    "name": "Dein Name",
+    "email": "Deine E-Mail",
+    "goodFaith": "Ich versichere in gutem Glauben, dass meine Meldung richtig und vollständig ist.",
+    "send": "Meldung senden",
+    "sending": "Wird gesendet…",
+    "sent": "Danke. Wir haben deine Meldung erhalten und dir eine Bestätigung geschickt. Wir sehen sie uns an und melden uns bei dir."
+  },
+  "orderStatus": {
+    "pending": "Ausstehend",
+    "paid": "Bezahlt",
+    "failed": "Fehlgeschlagen",
+    "partially_refunded": "Teilweise erstattet",
+    "refunded": "Erstattet",
+    "disputed": "Angefochten",
+    "dispute_lost": "Anfechtung verloren"
+  },
+  "codes": {
+    "title": "Rabattcodes",
+    "intro": "Teile einen Code in einem Reel oder einer Story. Käufer bekommen den Rabatt mit einem Link wie …/dein-kochbuch?code=MARIE20 oder indem sie ihn auf der Kochbuchseite eingeben.",
+    "new": "Neuer Code",
+    "code": "Code",
+    "codeHint": "Zum Beispiel MARIE20. Großbuchstaben werden automatisch gesetzt.",
+    "percentOff": "Rabatt in Prozent",
+    "appliesTo": "Gilt für",
+    "allProducts": "Alle deine Produkte",
+    "maxUses": "Maximale Nutzungen",
+    "lastDay": "Letzter Tag",
+    "optional": "Optional",
+    "subscriptionNote": "Bei einem Abo gilt der Rabatt nur für die erste Zahlung. Ein Code muss den Preis bei 0 oder mindestens 0,50 € lassen.",
+    "create": "Code erstellen",
+    "created": "Code erstellt.",
+    "active": "Aktiv",
+    "stopped": "Gestoppt",
+    "summary": "{percent} % Rabatt · {product}",
+    "uses": "{uses, plural, =0 {Noch nicht genutzt} one {Einmal genutzt} other {# Mal genutzt}}",
+    "usesOf": "{uses} von {max} genutzt",
+    "until": "bis {date}",
+    "linkHint": "Hänge ?code={code} an einen deiner Kochbuch-Links an.",
+    "stop": "Code stoppen"
+  },
+  "sales": {
+    "title": "Verkäufe",
+    "codes": "Rabattcodes",
+    "export": "CSV herunterladen",
+    "emptyTitle": "Noch keine Verkäufe",
+    "emptyBody": "Sobald jemand kauft, erscheinen hier deine Verkäufe und Einnahmen.",
+    "totals": "Summen in {currency}",
+    "period": {
+      "today": "Heute",
+      "week": "Letzte 7 Tage",
+      "month": "Letzte 30 Tage",
+      "all": "Gesamter Zeitraum"
+    },
+    "earned": "verdient",
+    "salesGross": "{count, plural, =0 {Keine Verkäufe} one {1 Verkauf} other {# Verkäufe}} · {gross} brutto",
+    "subscribers": "{count, plural, =0 {Keine aktiven Abonnenten} one {1 aktiver Abonnent} other {# aktive Abonnenten}}",
+    "chartTitle": "Einnahmen pro Tag, letzte 30 Tage",
+    "chartLabel": "Liniendiagramm der täglichen Einnahmen der letzten 30 Tage, höchster Tag {max}.",
+    "chartTable": "Als Tabelle anzeigen",
+    "day": "Tag",
+    "funnel": "Kochbuchseiten, letzte 30 Tage",
+    "funnelRow": "{views, plural, one {# Aufruf} other {# Aufrufe}} → {checkouts, plural, one {# Kassenbesuch} other {# Kassenbesuche}} → {sales, plural, one {# Verkauf} other {# Verkäufe}}",
+    "funnelHint": "Kassenbesuche sind Personen, die weiter zur Bezahlung gegangen sind. Abo-Verlängerungen zählen hier nicht als Verkäufe.",
+    "topRecipes": "Top-Rezepte",
+    "noOpens": "Noch kein Käufer hat ein Rezept geöffnet.",
+    "buyersOpened": "{count, plural, one {1 Käufer} other {# Käufer}}",
+    "latest": "Letzte {count} Verkäufe",
+    "deletedProduct": "Gelöschtes Produkt",
+    "total": "Gesamt",
+    "tax": "MwSt.",
+    "platformFee": "Plattformgebühr",
+    "stripeFee": "Stripe-Gebühr",
+    "earnings": "Deine Einnahmen",
+    "csv": {
+      "date": "Datum",
+      "product": "Produkt",
+      "country": "Land des Käufers",
+      "currency": "Währung",
+      "total": "Gesamt",
+      "discount": "Rabatt",
+      "code": "Code",
+      "tax": "MwSt.",
+      "platformFee": "Plattformgebühr",
+      "stripeFee": "Stripe-Gebühr",
+      "refunded": "Erstattet",
+      "earnings": "Deine Einnahmen",
+      "status": "Status"
+    },
+    "reviews": "Bewertungen",
+    "saleEmailsOn": "Wir schicken dir zu jedem Verkauf eine E-Mail.",
+    "saleEmailsOff": "Verkaufs-E-Mails sind aus.",
+    "saleEmailsTurnOff": "Ausschalten",
+    "saleEmailsTurnOn": "Einschalten"
+  },
+  "reviews": {
+    "title": "Bewertungen",
+    "average": "Mit {average} von 5 bewertet",
+    "count": "({count, plural, one {# Bewertung} other {# Bewertungen}})",
+    "rating": "{rating, plural, one {# Stern} other {# Sterne}} von 5",
+    "verifiedBuyer": "Verifizierter Käufer",
+    "replyFrom": "Antwort von {name}",
+    "rateIt": "Wie war's?",
+    "yourReview": "Deine Bewertung",
+    "comment": "Kommentar (optional)",
+    "commentHint": "Erscheint auf der Kochbuchseite als „Verifizierter Käufer“, ohne deinen Namen. Bis zu {max} Zeichen.",
+    "submit": "Bewertung abgeben",
+    "update": "Bewertung aktualisieren",
+    "saved": "Danke! Deine Bewertung ist gespeichert.",
+    "openFirst": "Öffne {needed, plural, one {# Rezept} other {# Rezepte}}, um eine Bewertung abzugeben (bisher {opened} von {needed}).",
+    "studioTitle": "Bewertungen",
+    "emptyTitle": "Noch keine Bewertungen",
+    "emptyBody": "Käufer können ein Kochbuch bewerten, nachdem sie 3 seiner Rezepte geöffnet haben. Ihre Bewertungen erscheinen hier.",
+    "hiddenByCookdrop": "Von Cookdrop ausgeblendet",
+    "reply": "Deine Antwort",
+    "replyHint": "Erscheint unter der Bewertung. Du kannst einmal antworten und die Antwort später nicht bearbeiten.",
+    "sendReply": "Antwort veröffentlichen",
+    "yourReply": "Deine Antwort"
+  },
+  "pdf": {
+    "download": "PDF herunterladen",
+    "downloadHint": "Das ganze Kochbuch, fertig zum Drucken.",
+    "by": "von {name}",
+    "recipeCount": "{count, plural, one {# Rezept} other {# Rezepte}}",
+    "contents": "Inhalt",
+    "ingredients": "Zutaten",
+    "method": "Zubereitung",
+    "serves": "Für {count} Portionen",
+    "licensedTo": "Lizenziert für {email}",
+    "moreFrom": "Mehr von {name}",
+    "page": "{n} / {total}"
+  },
+  "notFound": {
+    "title": "Hier ist nichts",
+    "body": "Diese Seite gibt es nicht, oder sie ist umgezogen.",
+    "home": "Zur Startseite"
+  },
+  "language": {
+    "label": "Sprache",
+    "auto": "Automatisch"
+  }
+}

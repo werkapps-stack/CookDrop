@@ -83,6 +83,7 @@ async function sale(
     buyerId: null,
     email: `b-${uid().slice(0, 10)}@test.cookdrop.app`,
     country: 'DE',
+    locale: 'en',
     customerId: `cus_${uid().slice(0, 14)}`,
     currency: 'eur',
     amountSubtotal: 1900,
@@ -328,6 +329,29 @@ describe('checkout webhook', () => {
     const notice = mail.sendEmail.mock.calls.find(([m]) => m.to === creator.viewer.email)![0]
     expect(notice.subject).toContain('€19')
     expect(notice.text).toContain('/studio/sales')
+  })
+
+  it('emails the buyer in the language they paid in, and the creator in theirs (D33)', async () => {
+    const mailTo = (email: string | null) => mail.sendEmail.mock.calls.findLast(([m]) => m.to === email)![0]
+
+    // Creator on "Automatic", last seen in English; the buyer paid on the German site.
+    const first = await sale({ locale: 'de' })
+    await db.update(user).set({ locale: null, seenLocale: 'en' }).where(eq(user.id, first.creator.viewer.id))
+    expect((await post(event('checkout.session.completed', first.facts.sessionId))).status).toBe(200)
+    expect(mailTo(first.facts.email).html).toContain('<html lang="de">')
+    expect(mailTo(first.creator.viewer.email).html).toContain('<html lang="en">')
+    const [buyer] = await db
+      .select({ seenLocale: user.seenLocale })
+      .from(user)
+      .where(eq(user.email, first.facts.email!))
+    expect(buyer?.seenLocale).toBe('de')
+
+    // A language the creator picked wins over the one last seen.
+    const second = await sale({ locale: 'en' })
+    await db.update(user).set({ locale: 'de', seenLocale: 'en' }).where(eq(user.id, second.creator.viewer.id))
+    expect((await post(event('checkout.session.completed', second.facts.sessionId))).status).toBe(200)
+    expect(mailTo(second.facts.email).html).toContain('<html lang="en">')
+    expect(mailTo(second.creator.viewer.email).html).toContain('<html lang="de">')
   })
 
   it('sends no "New sale" when the creator turned it off', async () => {

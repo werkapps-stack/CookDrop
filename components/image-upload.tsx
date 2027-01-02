@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useTransition, type ClipboardEvent, type DragEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus } from 'lucide-react'
-import { uploadImage } from '@/app/studio/actions'
+import { uploadImage } from '@/app/[locale]/studio/actions'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

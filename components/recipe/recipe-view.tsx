@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Clock, Users } from 'lucide-react'
 import { formatDuration } from '@/lib/format'
 import { groupIngredients, isBlankIngredient } from '@/lib/recipes/group'
@@ -120,6 +120,7 @@ export function IngredientList({
   children?: ReactNode
 }) {
   const t = useTranslations('recipe')
+  const locale = useLocale()
   const rows = ingredients.filter((i) => !isBlankIngredient(i))
   if (rows.length === 0) return null
 
@@ -134,7 +135,7 @@ export function IngredientList({
           {g.group && <h3 className="mb-2 font-sans text-sm font-semibold text-muted-foreground">{g.group}</h3>}
           <ul className="divide-y divide-border">
             {g.items.map(({ ingredient: i, index }) => {
-              const q = displayQuantity(i, baseServings, servings, system)
+              const q = displayQuantity(i, baseServings, servings, system, locale)
               const content = (
                 <>
                   <span className="min-w-16 shrink-0 font-semibold tabular-nums">

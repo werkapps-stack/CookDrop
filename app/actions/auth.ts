@@ -1,10 +1,13 @@
 'use server'
 
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ActionResult } from '@/lib/action-result'
 import { auth } from '@/lib/auth'
+import { getLocaleChoice, noteSeenLocale } from '@/lib/dal/locale'
 import { clientIp, rateLimit } from '@/lib/dal/rate-limit'
+import { LOCALE_COOKIE, localeCookieOptions } from '@/lib/i18n/locale'
+import { requestLocale } from '@/lib/i18n/request-locale'
 import { safePath } from '@/lib/safe-path'
 import { loginSchema, type LoginInput } from '@/lib/schemas/auth'
 
@@ -21,7 +24,8 @@ export async function requestMagicLink(input: LoginInput): Promise<ActionResult>
   if (!allowed) return { ok: false, error: 'rateLimited' }
 
   await auth.api.signInMagicLink({
-    body: { email, metadata: { next: safePath(next, '') } },
+    // The email goes out in the language of the page it was asked from (D33).
+    body: { email, metadata: { next: safePath(next, ''), locale: await requestLocale() } },
     headers: await headers(),
   })
   return { ok: true }
@@ -33,14 +37,30 @@ export async function verifyMagicLink(token: string, next: string | undefined): 
   }
 
   let role: string
+  let userId: string
   try {
     const result = await auth.api.magicLinkVerify({ query: { token }, headers: await headers() })
     // Better Auth's verify result type omits additionalFields; `role` is present at runtime (lib/auth.ts).
     role = (result.user as typeof result.user & { role: string }).role
+    userId = result.user.id
   } catch {
     return { ok: false, error: 'linkInvalid' }
   }
+  await syncLocale(userId)
   redirect(safePath(next, role === 'creator' ? '/studio' : '/library'))
+}
+
+/**
+ * At login (D33): a language picked on the account follows the user to this browser; otherwise
+ * the language they're using now becomes the one for their emails.
+ */
+async function syncLocale(userId: string) {
+  const choice = await getLocaleChoice(userId)
+  if (choice) {
+    ;(await cookies()).set(LOCALE_COOKIE, choice, localeCookieOptions)
+  } else {
+    await noteSeenLocale(userId, await requestLocale())
+  }
 }
 
 export async function signOut(): Promise<void> {

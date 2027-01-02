@@ -92,6 +92,13 @@
       "when": 1798851410335,
       "tag": "0012_m8_pdf_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798900530310,
+      "tag": "0013_m8_locale",
+      "breakpoints": true
     }
   ]
 }

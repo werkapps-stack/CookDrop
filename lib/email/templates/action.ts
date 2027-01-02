@@ -5,9 +5,10 @@ type Notice = { preview: string; heading: string; body: string }
 type Action = Notice & { button: string; ignore: string }
 
 /** One message, one button (login link, confirm deletion). The plain-text part carries the bare link. */
-export function actionEmail({ url, t }: { url: string; t: Action }) {
+export function actionEmail({ url, t, lang }: { url: string; t: Action; lang?: string }) {
   return {
     html: emailLayout({
+      lang,
       origin: new URL(url).origin,
       preview: t.preview,
       body: html`<h1 style="${s.heading}">${t.heading}</h1>
@@ -20,9 +21,10 @@ export function actionEmail({ url, t }: { url: string; t: Action }) {
 }
 
 /** A message without a button (e.g. "your account is deleted"). */
-export function noticeEmail({ origin, t }: { origin: string; t: Notice }) {
+export function noticeEmail({ origin, t, lang }: { origin: string; t: Notice; lang?: string }) {
   return {
     html: emailLayout({
+      lang,
       origin,
       preview: t.preview,
       body: html`<h1 style="${s.heading}">${t.heading}</h1>

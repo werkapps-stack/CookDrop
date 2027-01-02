@@ -14,8 +14,18 @@ export const styles = {
  * Email-safe shell: one centred 480 px column, inline styles, hidden preview text.
  * The logo is a PNG on the site (`origin`): mail clients strip SVG and inline images.
  */
-export function emailLayout({ preview, body, origin }: { preview: string; body: SafeHtml; origin: string }): string {
-  return `<!DOCTYPE html>${html`<html lang="en">
+export function emailLayout({
+  preview,
+  body,
+  origin,
+  lang = 'en',
+}: {
+  preview: string
+  body: SafeHtml
+  origin: string
+  lang?: string
+}): string {
+  return `<!DOCTYPE html>${html`<html lang="${lang}">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width,initial-scale=1" />

@@ -2,6 +2,7 @@ import 'server-only'
 import { and, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 import { creators, entitlements, productRecipes, products, recipes, user } from '@/db/schema'
 import { db } from '@/lib/db'
+import { emailLocaleOf } from './locale'
 import { isOpen } from './library'
 
 /**
@@ -26,7 +27,7 @@ export async function claimPayoutReminders() {
     .returning({ userId: creators.userId, name: creators.displayName })
   if (claimed.length === 0) return []
   const emails = await db
-    .select({ id: user.id, email: user.email })
+    .select({ id: user.id, email: user.email, locale: emailLocaleOf(user) })
     .from(user)
     .where(
       inArray(
@@ -34,10 +35,10 @@ export async function claimPayoutReminders() {
         claimed.map((c) => c.userId),
       ),
     )
-  const emailOf = new Map(emails.map((u) => [u.id, u.email]))
+  const userOf = new Map(emails.map((u) => [u.id, u]))
   return claimed.flatMap((c) => {
-    const email = emailOf.get(c.userId)
-    return email ? [{ email, name: c.name }] : []
+    const u = userOf.get(c.userId)
+    return u ? [{ email: u.email, locale: u.locale, name: c.name }] : []
   })
 }
 
@@ -88,7 +89,7 @@ export async function claimNewRecipes() {
         ),
       ),
     db
-      .select({ productId: entitlements.productId, email: user.email })
+      .select({ productId: entitlements.productId, email: user.email, locale: emailLocaleOf(user) })
       .from(entitlements)
       .innerJoin(user, eq(user.id, entitlements.buyerId))
       .where(and(inArray(entitlements.productId, productIds), isOpen)),
@@ -100,6 +101,6 @@ export async function claimNewRecipes() {
       .filter((c) => c.productId === vault.id)
       .sort((a, b) => a.position - b.position)
       .map((c) => titleOf.get(c.recipeId) ?? ''),
-    emails: subscribers.filter((s) => s.productId === vault.id).map((s) => s.email),
+    subscribers: subscribers.filter((s) => s.productId === vault.id).map(({ email, locale }) => ({ email, locale })),
   }))
 }

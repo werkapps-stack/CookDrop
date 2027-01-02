@@ -89,6 +89,7 @@ export const LEGAL = {
   email: 'hi@cookdrop.app',
   phone: '[Phone number]',
   vatId: '[VAT ID (USt-IdNr.) DE…, once issued]',
-  updated: '1 January 2027',
+  /** ISO date; each page shows it in its own language. */
+  updated: '2027-01-01',
 } as const
 export const LEGAL_IS_DRAFT = Object.values(LEGAL).some((value) => value.startsWith('['))

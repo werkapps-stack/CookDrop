@@ -17,6 +17,7 @@ import { sendEmail } from '@/lib/email'
 import { actionEmail, noticeEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
 import { createPortalSession } from '@/lib/stripe/subscriptions'
+import { requestLocale } from '@/lib/i18n/request-locale'
 
 const SUBSCRIPTION_ID = /^sub_[A-Za-z0-9]{8,250}$/
 
@@ -50,11 +51,13 @@ export async function requestAccountDeletion(): Promise<ActionResult> {
   const token = await createDeletionToken(viewer)
   const url = new URL('/account/delete', env.NEXT_PUBLIC_APP_URL)
   url.searchParams.set('token', token)
-  const t = await getTranslations({ locale: 'en', namespace: 'email.deleteConfirm' })
+  const locale = await requestLocale()
+  const t = await getTranslations({ locale, namespace: 'email.deleteConfirm' })
   await sendEmail({
     to: viewer.email,
     subject: t('subject', { app: APP_NAME }),
     ...actionEmail({
+      lang: locale,
       url: url.toString(),
       t: {
         preview: t('preview', { app: APP_NAME }),
@@ -87,11 +90,13 @@ export async function confirmAccountDeletion(token: string): Promise<ActionResul
       updateTag(tags.handle(creator.handle))
     }
     for (const productId of reviewedProductIds) updateTag(tags.reviews(productId))
-    const t = await getTranslations({ locale: 'en', namespace: 'email.deleted' })
+    const locale = await requestLocale()
+    const t = await getTranslations({ locale, namespace: 'email.deleted' })
     await sendEmail({
       to: email,
       subject: t('subject', { app: APP_NAME }),
       ...noticeEmail({
+        lang: locale,
         origin: env.NEXT_PUBLIC_APP_URL,
         t: { preview: t('preview', { app: APP_NAME }), heading: t('heading'), body: t('body', { app: APP_NAME }) },
       }),

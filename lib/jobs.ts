@@ -7,7 +7,8 @@ import { actionEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
 
 /**
- * Scheduled creator and subscriber emails (spec: Emails; DECISIONS D29), run by /api/cron/<job>.
+ * Scheduled creator and subscriber emails (spec: Emails; DECISIONS D29), run by /api/cron/<job>,
+ * each in the recipient's language (D33).
  * Each returns how many emails went out. One failed email is reported and the rest still go.
  */
 
@@ -29,23 +30,27 @@ async function sendAll(messages: Array<Parameters<typeof sendEmail>[0]>): Promis
 /** "Payouts not set up": hourly; once per creator, 24 h after sign-up. */
 async function payoutReminders(): Promise<number> {
   const creators = await claimPayoutReminders()
-  const t = await getTranslations({ locale: 'en', namespace: 'email.payoutReminder' })
-  return sendAll(
-    creators.map((c) => ({
-      to: c.email,
-      subject: t('subject'),
-      ...actionEmail({
-        url: appUrl('/studio/payouts'),
-        t: {
-          preview: t('preview'),
-          heading: t('heading'),
-          body: t('body', { name: c.name }),
-          button: t('button'),
-          ignore: t('ignore'),
-        },
-      }),
-    })),
+  const messages = await Promise.all(
+    creators.map(async (c) => {
+      const t = await getTranslations({ locale: c.locale, namespace: 'email.payoutReminder' })
+      return {
+        to: c.email,
+        subject: t('subject'),
+        ...actionEmail({
+          lang: c.locale,
+          url: appUrl('/studio/payouts'),
+          t: {
+            preview: t('preview'),
+            heading: t('heading'),
+            body: t('body', { name: c.name }),
+            button: t('button'),
+            ignore: t('ignore'),
+          },
+        }),
+      }
+    }),
   )
+  return sendAll(messages)
 }
 
 const LISTED = 5
@@ -53,25 +58,32 @@ const LISTED = 5
 /** "New recipes added": weekly; one email per vault and subscriber, listing what's new. */
 async function newRecipes(): Promise<number> {
   const vaults = await claimNewRecipes()
-  const t = await getTranslations({ locale: 'en', namespace: 'email.newRecipes' })
-  return sendAll(
-    vaults.flatMap((vault) => {
-      const count = vault.recipes.length
-      const listed = vault.recipes.slice(0, LISTED).join(', ')
-      const titles = count > LISTED ? t('andMore', { titles: listed, count: count - LISTED }) : listed
-      const email = actionEmail({
-        url: appUrl(`/library/${vault.id}`),
-        t: {
-          preview: t('preview', { vault: vault.title, count }),
-          heading: t('heading', { vault: vault.title }),
-          body: t('body', { creator: vault.creatorName, count, vault: vault.title, titles }),
-          button: t('button'),
-          ignore: t('ignore', { vault: vault.title }),
-        },
-      })
-      return vault.emails.map((to) => ({ to, subject: t('subject', { vault: vault.title, count }), ...email }))
-    }),
+  const messages = await Promise.all(
+    vaults.flatMap((vault) =>
+      vault.subscribers.map(async ({ email: to, locale }) => {
+        const t = await getTranslations({ locale, namespace: 'email.newRecipes' })
+        const count = vault.recipes.length
+        const listed = vault.recipes.slice(0, LISTED).join(', ')
+        const titles = count > LISTED ? t('andMore', { titles: listed, count: count - LISTED }) : listed
+        return {
+          to,
+          subject: t('subject', { vault: vault.title, count }),
+          ...actionEmail({
+            lang: locale,
+            url: appUrl(`/library/${vault.id}`),
+            t: {
+              preview: t('preview', { vault: vault.title, count }),
+              heading: t('heading', { vault: vault.title }),
+              body: t('body', { creator: vault.creatorName, count, vault: vault.title, titles }),
+              button: t('button'),
+              ignore: t('ignore', { vault: vault.title }),
+            },
+          }),
+        }
+      }),
+    ),
   )
+  return sendAll(messages)
 }
 
 export const jobs = { 'payout-reminders': payoutReminders, 'new-recipes': newRecipes } as const

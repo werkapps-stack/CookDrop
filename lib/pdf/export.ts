@@ -95,6 +95,7 @@ async function labels(source: PdfSource, email: string): Promise<Omit<PdfCookboo
     getTranslations('profile'),
   ])
   return {
+    locale: await getLocale(),
     title: source.title,
     creatorName: source.creatorName,
     storefrontUrl: storefrontUrl(source.handle),

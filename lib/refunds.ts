@@ -1,7 +1,7 @@
 import 'server-only'
 import * as Sentry from '@sentry/nextjs'
 import { getTranslations } from 'next-intl/server'
-import { getOrderForCharge, listAdminEmails, recordChargeState, saveCreatorReversed } from '@/lib/dal/orders'
+import { getOrderForCharge, listAdmins, recordChargeState, saveCreatorReversed } from '@/lib/dal/orders'
 import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
@@ -53,13 +53,19 @@ export async function openDispute(chargeId: string): Promise<void> {
 }
 
 async function alertAdmins(orderId: string) {
-  const t = await getTranslations({ locale: 'en', namespace: 'email.disputeOpened' })
-  const email = actionEmail({
-    url: new URL(`/admin/orders/${orderId}`, env.NEXT_PUBLIC_APP_URL).toString(),
-    t: { preview: t('preview'), heading: t('heading'), body: t('body'), button: t('button'), ignore: t('ignore') },
-  })
+  const url = new URL(`/admin/orders/${orderId}`, env.NEXT_PUBLIC_APP_URL).toString()
   const results = await Promise.allSettled(
-    (await listAdminEmails()).map((to) => sendEmail({ to, subject: t('subject'), ...email })),
+    (await listAdmins()).map(async (admin) => {
+      const t = await getTranslations({ locale: admin.locale, namespace: 'email.disputeOpened' })
+      const text = {
+        preview: t('preview'),
+        heading: t('heading'),
+        body: t('body'),
+        button: t('button'),
+        ignore: t('ignore'),
+      }
+      await sendEmail({ to: admin.email, subject: t('subject'), ...actionEmail({ url, t: text, lang: admin.locale }) })
+    }),
   )
   const failed = results.find((r) => r.status === 'rejected')
   if (failed) throw failed.reason

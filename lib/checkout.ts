@@ -17,6 +17,7 @@ import { sendEmail } from '@/lib/email'
 import { actionEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
 import { formatPrice } from '@/lib/format'
+import type { Locale } from '@/lib/i18n/locale'
 import { productUrl } from '@/lib/links'
 import { settleCharge } from '@/lib/refunds'
 import { idOf, readCheckout, transferToCreator, type CheckoutFacts } from '@/lib/stripe/checkout'
@@ -50,7 +51,7 @@ async function fulfil(facts: CheckoutFacts) {
   // A lost email must not make Stripe resend the event, so failures are only reported.
   if (order.becamePaid) {
     if (order.product && !facts.isRenewal) {
-      await sendWelcome(order.buyer.email, order.product).catch((error) => Sentry.captureException(error))
+      await sendWelcome(order.buyer.email, order.product, facts.locale).catch((error) => Sentry.captureException(error))
     }
     await sendSaleNotice(order.orderId).catch((error) => Sentry.captureException(error))
   }
@@ -87,12 +88,13 @@ export async function syncSubscription(subscriptionId: string): Promise<void> {
   await syncSubscriptionAccess(await readSubscription(subscriptionId))
 }
 
-async function sendRenewalFailed(buyer: { email: string; title: string }) {
-  const t = await getTranslations({ locale: 'en', namespace: 'email.renewalFailed' })
+async function sendRenewalFailed(buyer: { email: string; locale: Locale; title: string }) {
+  const t = await getTranslations({ locale: buyer.locale, namespace: 'email.renewalFailed' })
   await sendEmail({
     to: buyer.email,
     subject: t('subject', { title: buyer.title }),
     ...actionEmail({
+      lang: buyer.locale,
       url: new URL('/account', env.NEXT_PUBLIC_APP_URL).toString(),
       t: {
         preview: t('preview', { title: buyer.title }),
@@ -105,12 +107,19 @@ async function sendRenewalFailed(buyer: { email: string; title: string }) {
   })
 }
 
-async function sendPaymentFailed(failed: { email: string; title: string; handle: string; slug: string }) {
-  const t = await getTranslations({ locale: 'en', namespace: 'email.paymentFailed' })
+async function sendPaymentFailed(failed: {
+  email: string
+  locale: Locale
+  title: string
+  handle: string
+  slug: string
+}) {
+  const t = await getTranslations({ locale: failed.locale, namespace: 'email.paymentFailed' })
   await sendEmail({
     to: failed.email,
     subject: t('subject', { title: failed.title }),
     ...actionEmail({
+      lang: failed.locale,
       url: productUrl(failed.handle, failed.slug),
       t: {
         preview: t('preview', { title: failed.title }),
@@ -127,12 +136,13 @@ async function sendPaymentFailed(failed: { email: string; title: string; handle:
 async function sendSaleNotice(orderId: string) {
   const sale = await getSaleNotice(orderId)
   if (!sale) return
-  const t = await getTranslations({ locale: 'en', namespace: 'email.newSale' })
-  const amount = formatPrice(sale.amountTotal, sale.currency, 'en')
+  const t = await getTranslations({ locale: sale.locale, namespace: 'email.newSale' })
+  const amount = formatPrice(sale.amountTotal, sale.currency, sale.locale)
   await sendEmail({
     to: sale.email,
     subject: t('subject', { title: sale.title, amount }),
     ...actionEmail({
+      lang: sale.locale,
       url: new URL('/studio/sales', env.NEXT_PUBLIC_APP_URL).toString(),
       t: {
         preview: t('preview', { title: sale.title, amount }),
@@ -173,11 +183,15 @@ async function sendCreatorShare(orderId: string, facts: CheckoutFacts) {
 }
 
 /** "You're in!" with a login link that opens the cookbook (same token code as login, D23). */
-async function sendWelcome(email: string, product: { id: string; title: string; creatorName: string }) {
+async function sendWelcome(email: string, product: { id: string; title: string; creatorName: string }, locale: Locale) {
   await auth.api.signInMagicLink({
     body: {
       email,
-      metadata: { next: `/library/${product.id}`, purchase: { title: product.title, creator: product.creatorName } },
+      metadata: {
+        next: `/library/${product.id}`,
+        purchase: { title: product.title, creator: product.creatorName },
+        locale,
+      },
     },
     headers: new Headers(),
   })

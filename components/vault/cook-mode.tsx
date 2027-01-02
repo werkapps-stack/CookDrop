@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Timer as TimerIcon, X } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatClock } from '@/lib/format'
@@ -20,6 +20,7 @@ type CookRecipe = { id: string; title: string; servings: number; ingredients: In
  */
 export function CookMode({ recipe }: { recipe: CookRecipe }) {
   const t = useTranslations('cook')
+  const locale = useLocale()
   const [prefs] = useRecipePrefs(recipe.id, recipe.servings)
   const steps = recipe.steps.filter((s) => s.text.trim())
   const ingredients = recipe.ingredients.filter((i) => !isBlankIngredient(i) && i.item.trim())
@@ -92,7 +93,7 @@ export function CookMode({ recipe }: { recipe: CookRecipe }) {
               <section aria-label={t('youNeed')}>
                 <ul className="flex flex-wrap gap-2">
                   {used.map((i, n) => {
-                    const q = displayQuantity(i, recipe.servings, prefs.servings, prefs.system)
+                    const q = displayQuantity(i, recipe.servings, prefs.servings, prefs.system, locale)
                     return (
                       <li key={n} className="rounded-full bg-muted px-3 py-1.5 text-base">
                         {q.amount && (

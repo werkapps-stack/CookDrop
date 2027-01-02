@@ -1,5 +1,5 @@
 import { formatAmount, round } from './amount'
-import { canonicalUnit, toSystem, type Quantity, type UnitSystem } from './units'
+import { canonicalUnit, toSystem, unitLabel, type Quantity, type UnitSystem } from './units'
 
 export const MIN_SERVINGS = 1
 export const MAX_SERVINGS = 50
@@ -42,15 +42,19 @@ export function roundForDisplay(amount: number, unit: string): number {
   return toStep(amount, 1 / 2)
 }
 
-/** Metric amounts read as decimals ("12.5 g"), everything else as kitchen fractions ("1½ cup"). */
-export function formatQuantity(amount: number, unit: string): string {
+/**
+ * Metric amounts read as decimals ("12.5 g"; German "12,5 g"), everything else as kitchen
+ * fractions ("1½ cup").
+ */
+export function formatQuantity(amount: number, unit: string, locale = 'en'): string {
   const u = canonicalUnit(unit)
-  return FINE.has(u) || LARGE.has(u) ? String(round(amount, 2)) : formatAmount(amount)
+  const text = FINE.has(u) || LARGE.has(u) ? String(round(amount, 2)) : formatAmount(amount)
+  return locale === 'de' ? text.replace('.', ',') : text
 }
 
 /** A computed amount (scaled, converted or merged) rounded for display; "" for none. */
-export const formatRounded = (q: Quantity) =>
-  q.amount === null ? '' : formatQuantity(roundForDisplay(q.amount, q.unit), q.unit)
+export const formatRounded = (q: Quantity, locale = 'en') =>
+  q.amount === null ? '' : formatQuantity(roundForDisplay(q.amount, q.unit), q.unit, locale)
 
 /**
  * What a buyer sees for one ingredient at their servings and system (`null`: units as written).
@@ -61,10 +65,13 @@ export function displayQuantity(
   baseServings: number,
   servings: number,
   system: UnitSystem | null,
+  locale = 'en',
 ): { amount: string; unit: string } {
-  if (q.amount === null) return { amount: '', unit: q.unit }
+  if (q.amount === null) return { amount: '', unit: unitLabel(q.unit, locale) }
   const convert = (x: Quantity) => (system ? toSystem(x, system) : x)
-  if (servings === baseServings && convert(q) === q) return { amount: formatQuantity(q.amount, q.unit), unit: q.unit }
+  if (servings === baseServings && convert(q) === q) {
+    return { amount: formatQuantity(q.amount, q.unit, locale), unit: unitLabel(q.unit, locale) }
+  }
   const shown = convert(scaleQuantity(q, baseServings, servings))
-  return { amount: formatRounded(shown), unit: shown.unit }
+  return { amount: formatRounded(shown, locale), unit: unitLabel(shown.unit, locale) }
 }

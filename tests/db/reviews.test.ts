@@ -130,7 +130,10 @@ describe('payout reminders', () => {
 
     const mine = (list: { email: string }[]) =>
       list.map((c) => c.email).filter((e) => [due, fresh, old, ready, suspended].some((c) => c.viewer.email === e))
-    expect(mine(await claimPayoutReminders())).toEqual([due.viewer.email])
+    await db.update(user).set({ locale: 'de' }).where(eq(user.id, due.viewer.id))
+    const claimed = await claimPayoutReminders()
+    expect(mine(claimed)).toEqual([due.viewer.email])
+    expect(claimed.find((c) => c.email === due.viewer.email)?.locale).toBe('de')
     expect(mine(await claimPayoutReminders())).toEqual([])
   })
 })
@@ -164,8 +167,14 @@ describe('new recipes digest', () => {
       { productId: product.id, recipeId: draft.id, position: 1 },
       { productId: product.id, recipeId: added.id, position: 2 },
     ])
+    // The subscriber was last seen on the German site and picked no language: German it is.
+    await db.update(user).set({ seenLocale: 'de' }).where(eq(user.id, subscriber.id))
     const digest = await ofVault(product.id)
-    expect(digest).toMatchObject({ recipes: ['New curry'], emails: [subscriber.email], creatorName: 'Test Cook' })
+    expect(digest).toMatchObject({
+      recipes: ['New curry'],
+      subscribers: [{ email: subscriber.email, locale: 'de' }],
+      creatorName: 'Test Cook',
+    })
     expect(await ofVault(product.id)).toBeUndefined()
 
     // Published later: announced in the next digest. `old` stays announced.

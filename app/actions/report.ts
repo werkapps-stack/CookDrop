@@ -9,6 +9,7 @@ import { sendEmail } from '@/lib/email'
 import { noticeEmail } from '@/lib/email/templates/action'
 import { env } from '@/lib/env'
 import { reportSchema } from '@/lib/schemas/report'
+import { requestLocale } from '@/lib/i18n/request-locale'
 
 /**
  * "Report this content" (DECISIONS D27). Stores the notice for the admin queue and confirms receipt
@@ -22,11 +23,13 @@ export async function submitReport(_prev: ActionResult | null, formData: FormDat
   if (!(await rateLimit(`report:ip:${await clientIp()}`, 5, 60 * 60))) return { ok: false, error: 'rateLimited' }
 
   await createReport(parsed.data)
-  const t = await getTranslations({ locale: 'en', namespace: 'email.reportReceived' })
+  const locale = await requestLocale()
+  const t = await getTranslations({ locale, namespace: 'email.reportReceived' })
   await sendEmail({
     to: parsed.data.email,
     subject: t('subject', { app: APP_NAME }),
     ...noticeEmail({
+      lang: locale,
       origin: env.NEXT_PUBLIC_APP_URL,
       t: {
         preview: t('preview'),

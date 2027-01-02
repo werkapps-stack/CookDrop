@@ -4,7 +4,10 @@ export type ListItem = Quantity & { item: string }
 export type Aisle = 'produce' | 'dairy' | 'meat' | 'pantry' | 'spices' | 'other'
 export const AISLES: Aisle[] = ['produce', 'dairy', 'meat', 'pantry', 'spices', 'other']
 
-/** "Tomatoes" → "tomato", "berries" → "berry", "peaches" → "peach", "glass" stays. English only for now (German in M8). */
+/**
+ * "Tomatoes" → "tomato", "berries" → "berry", "peaches" → "peach", "glass" stays. English plurals
+ * only; German names are listed in both forms below (D33).
+ */
 export function singular(word: string): string {
   if (word === 'leaves') return 'leaf'
   if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`
@@ -68,6 +71,8 @@ const PHRASES: [string, Aisle][] = [
   ['tomato paste', 'pantry'],
   ['spring onion', 'produce'],
   ['bay leaf', 'spices'],
+  ['kokosmilch', 'pantry'],
+  ['lorbeerblatt', 'spices'],
 ]
 
 const KEYWORDS: Record<Exclude<Aisle, 'other'>, string[]> = {
@@ -87,8 +92,32 @@ const KEYWORDS: Record<Exclude<Aisle, 'other'>, string[]> = {
   spices: `salt pepper peppercorn cumin paprika cinnamon turmeric oregano nutmeg curry cardamom clove saffron
     vanilla spice powder flake allspice`.split(/\s+/),
 }
+/** German names, singular and plural (German plurals don't follow one rule). */
+const GERMAN_KEYWORDS: Record<Exclude<Aisle, 'other'>, string[]> = {
+  produce: `zwiebel zwiebeln schalotte schalotten knoblauch knoblauchzehe ingwer tomate tomaten kartoffel kartoffeln
+    karotte karotten möhre möhren sellerie lauch porree zitrone zitronen limette limetten orange orangen apfel äpfel
+    banane bananen birne birnen beere beeren erdbeere erdbeeren heidelbeere heidelbeeren himbeere himbeeren avocado
+    avocados gurke gurken zucchini aubergine auberginen kürbis pilz pilze champignon champignons spinat salat
+    grünkohl kohl brokkoli blumenkohl erbse erbsen mais chili chilis frühlingszwiebel frühlingszwiebeln kräuter
+    basilikum petersilie koriander minze dill rosmarin thymian salbei schnittlauch rucola rote bete radieschen
+    fenchel spargel mango paprikaschote`.split(/\s+/),
+  dairy: `milch butter sahne schlagsahne käse joghurt quark parmesan mozzarella feta ricotta mascarpone halloumi
+    ei eier eigelb buttermilch schmand crème`.split(/\s+/),
+  meat: `hähnchen hühnchen huhn hähnchenbrust rind rindfleisch schwein schweinefleisch lamm kalb speck wurst würstchen
+    pute schinken hackfleisch hack steak lachs thunfisch kabeljau fisch garnele garnelen sardelle sardellen
+    muschel muscheln tintenfisch`.split(/\s+/),
+  pantry: `mehl zucker reis nudel nudeln pasta spaghetti haferflocken brot semmelbrösel paniermehl öl olivenöl
+    essig brühe fond bohne bohnen linse linsen kichererbse kichererbsen honig sirup senf ketchup mayonnaise soße
+    sauce hefe kakao schokolade nuss nüsse mandel mandeln walnuss walnüsse cashew erdnuss erdnüsse samen tahin tofu
+    tortilla couscous quinoa polenta speisestärke stärke wein`.split(/\s+/),
+  spices: `salz pfeffer kreuzkümmel kümmel paprikapulver zimt kurkuma oregano muskat muskatnuss curry kardamom
+    nelke nelken safran vanille gewürz pulver chiliflocken piment`.split(/\s+/),
+}
+
 const AISLE_OF = new Map<string, Aisle>(
-  (Object.entries(KEYWORDS) as [Aisle, string[]][]).flatMap(([aisle, list]) => list.map((w) => [singular(w), aisle])),
+  [KEYWORDS, GERMAN_KEYWORDS].flatMap((keywords) =>
+    (Object.entries(keywords) as [Aisle, string[]][]).flatMap(([aisle, list]) => list.map((w) => [singular(w), aisle])),
+  ),
 )
 
 /**

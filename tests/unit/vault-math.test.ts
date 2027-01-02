@@ -64,7 +64,7 @@ describe('units', () => {
     ['Tbsp.', 'tbsp'],
     ['cups', 'cup'],
     ['Fl  Oz', 'fl oz'],
-    ['handvoll', 'handvoll'],
+    ['Becher', 'Becher'],
   ])('canonicalUnit(%s) = %s', (input, out) => expect(canonicalUnit(input)).toBe(out))
 
   it('converts weight to weight', () => {
@@ -82,7 +82,7 @@ describe('units', () => {
     expect(toSystem({ amount: 5, unit: 'cup' }, 'metric').unit).toBe('l')
   })
   it('keeps spoons, pinches, pieces and units already in the system', () => {
-    for (const unit of ['tbsp', 'tsp', 'pinch', 'clove', '', 'handvoll']) {
+    for (const unit of ['tbsp', 'tsp', 'pinch', 'clove', '', 'Becher']) {
       const q = { amount: 2, unit }
       expect(toSystem(q, 'us')).toBe(q)
       expect(toSystem(q, 'metric')).toBe(q)

@@ -62,13 +62,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
-  async rewrites() {
-    // Public creator URLs use "@", which can't be a folder name in the App Router.
-    return [
-      { source: '/@:handle', destination: '/c/:handle' },
-      { source: '/@:handle/:path*', destination: '/c/:handle/:path*' },
-    ]
-  },
+  // Public creator URLs ("/@handle") and the language are rewritten in proxy.ts (DECISIONS D33).
 }
 
 export default withSentryConfig(createNextIntlPlugin()(nextConfig), {

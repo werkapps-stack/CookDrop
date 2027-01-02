@@ -191,7 +191,9 @@
     "deletedBody": "Everything is gone. Thanks for cooking with us.",
     "dataTitle": "Your data",
     "dataBody": "Download everything we store about you as a file.",
-    "dataDownload": "Download my data"
+    "dataDownload": "Download my data",
+    "languageTitle": "Language",
+    "languageBody": "Automatic follows your browser's language. A language you pick here is used on every device you log in on, and for our emails."
   },
   "library": {
     "title": "Your library",
@@ -780,7 +782,7 @@
         {
           "h": "Cookies and storage on your device",
           "p": [
-            "We set one cookie: the login session, which the service needs to work. Your servings and unit choices are kept in your browser's storage because you set them. We use no tracking or advertising cookies, so there is nothing to consent to and no cookie banner."
+            "We set at most two cookies, both needed for what you asked for: the login session, and your language if you pick one. Your servings and unit choices are kept in your browser's storage because you set them. We use no tracking or advertising cookies, so there is nothing to consent to and no cookie banner."
           ]
         },
         {
@@ -1080,5 +1082,14 @@
     "licensedTo": "Licensed to {email}",
     "moreFrom": "More from {name}",
     "page": "{n} / {total}"
+  },
+  "notFound": {
+    "title": "Nothing here",
+    "body": "This page doesn't exist or has moved.",
+    "home": "Go home"
+  },
+  "language": {
+    "label": "Language",
+    "auto": "Automatic"
   }
 }

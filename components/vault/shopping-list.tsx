@@ -2,20 +2,23 @@
 
 import { useOptimistic, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Copy } from 'lucide-react'
 import { checkShoppingItem, clearCheckedShoppingItems } from '@/app/actions/vault'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatRounded } from '@/lib/recipes/scale'
+import { unitLabel } from '@/lib/recipes/units'
 import { groupByAisle } from '@/lib/recipes/shopping'
 
 type Item = { id: string; item: string; amount: number | null; unit: string; checked: boolean }
 
-const label = (i: Item) => [formatRounded(i), i.unit, i.item].filter(Boolean).join(' ')
+const label = (i: Item, locale: string) =>
+  [formatRounded(i, locale), unitLabel(i.unit, locale), i.item].filter(Boolean).join(' ')
 
 /** Check off, clear checked, share as plain text (spec). Ticks show at once and are saved in the background. */
 export function ShoppingList({ items }: { items: Item[] }) {
   const t = useTranslations('shoppingList')
+  const locale = useLocale()
   const [shown, setChecked] = useOptimistic(items, (list, change: { id: string; checked: boolean }) =>
     list.map((i) => (i.id === change.id ? { ...i, checked: change.checked } : i)),
   )
@@ -43,7 +46,7 @@ export function ShoppingList({ items }: { items: Item[] }) {
 
   async function share() {
     const text = groups
-      .map((g) => [t(`aisles.${g.aisle}`), ...g.items.filter((i) => !i.checked).map((i) => `- ${label(i)}`)])
+      .map((g) => [t(`aisles.${g.aisle}`), ...g.items.filter((i) => !i.checked).map((i) => `- ${label(i, locale)}`)])
       .filter((lines) => lines.length > 1)
       .map((lines) => lines.join('\n'))
       .join('\n\n')
@@ -95,7 +98,7 @@ export function ShoppingList({ items }: { items: Item[] }) {
                   <span>
                     {(i.amount !== null || i.unit) && (
                       <span className="font-semibold tabular-nums">
-                        {[formatRounded(i), i.unit].filter(Boolean).join(' ')}{' '}
+                        {[formatRounded(i, locale), unitLabel(i.unit, locale)].filter(Boolean).join(' ')}{' '}
                       </span>
                     )}
                     {i.item}

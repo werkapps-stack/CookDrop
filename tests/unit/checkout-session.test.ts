@@ -13,7 +13,7 @@ const product = {
   currency: 'eur',
   interval: null,
 }
-const input = { product, handle: 'marie', buyer: null, waiverAt: new Date(), discount: null }
+const input = { product, handle: 'marie', buyer: null, waiverAt: new Date(), discount: null, locale: 'de' as const }
 
 beforeEach(() => create.mockClear())
 
@@ -26,6 +26,13 @@ describe('createCheckoutSession', () => {
     expect(params.mode).toBe('payment')
     expect(params.payment_intent_data).toEqual({ metadata: { product_id: 'p1', creator_id: 'c1' } })
     expect(JSON.stringify(params)).not.toContain('transfer_group')
+  })
+
+  it("opens Checkout in the buyer's language and keeps it for the webhook's emails (D33)", async () => {
+    await createCheckoutSession(input)
+    const params = (create.mock.calls[0] as unknown as [{ locale: string; metadata: Record<string, string> }])[0]
+    expect(params.locale).toBe('de')
+    expect(params.metadata.locale).toBe('de')
   })
 
   it('does the same for subscriptions', async () => {

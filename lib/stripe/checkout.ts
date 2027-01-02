@@ -2,6 +2,7 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { TAX_CODE } from '@/lib/config'
 import { env } from '@/lib/env'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/locale'
 import { productUrl } from '@/lib/links'
 import { stripe } from './client'
 
@@ -25,6 +26,8 @@ export type CheckoutInput = {
   waiverAt: Date
   /** A creator's code, already checked against our table (D28). */
   discount: { code: string; couponId: string } | null
+  /** The buyer's language: Stripe's page shows in it, and our emails use it (D33). */
+  locale: Locale
 }
 
 /** A hosted Checkout page for one cookbook or vault subscription. Returns its URL. */
@@ -34,12 +37,14 @@ export async function createCheckoutSession({
   buyer,
   waiverAt,
   discount,
+  locale,
 }: CheckoutInput): Promise<string> {
   const metadata = { product_id: product.id, creator_id: product.creatorId }
   // Kept on the session and, for subscriptions, on every invoice (renewals have no session).
   const purchase = {
     ...metadata,
     withdrawal_waiver_at: waiverAt.toISOString(),
+    locale,
     ...(buyer ? { buyer_id: buyer.id } : {}),
     ...(discount ? { discount_code: discount.code } : {}),
   }
@@ -68,6 +73,7 @@ export async function createCheckoutSession({
     // Charge in the product's currency, so the split and the transfer use one currency.
     adaptive_pricing: { enabled: false },
     metadata: purchase,
+    locale,
     success_url: `${appUrl()}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: productUrl(handle, product.slug),
   } satisfies Stripe.Checkout.SessionCreateParams
@@ -123,6 +129,8 @@ export type CheckoutFacts = {
   periodEnd: Date | null
   /** A subscription invoice after the first one. */
   isRenewal: boolean
+  /** The language the buyer checked out in (our metadata). */
+  locale: Locale
 }
 
 export const idOf = (value: string | { id: string } | null | undefined) =>
@@ -144,6 +152,9 @@ export function chargeOf(intent: Stripe.PaymentIntent | null, currency: string |
 /** The code from our metadata, only when Stripe actually took money off (D28). */
 export const codeOf = (metadata: Stripe.Metadata | null | undefined, amountDiscount: number) =>
   amountDiscount > 0 ? (metadata?.discount_code ?? null) : null
+
+export const localeOf = (metadata: Stripe.Metadata | null | undefined): Locale =>
+  isLocale(metadata?.locale) ? metadata.locale : DEFAULT_LOCALE
 
 export function waiverOf(metadata: Stripe.Metadata | null | undefined): Date | null {
   const waiver = metadata?.withdrawal_waiver_at ? new Date(metadata.withdrawal_waiver_at) : null
@@ -177,6 +188,7 @@ export async function readCheckout(sessionId: string): Promise<CheckoutFacts> {
     subscriptionId: null,
     periodEnd: null,
     isRenewal: false,
+    locale: localeOf(s.metadata),
   }
 }
 

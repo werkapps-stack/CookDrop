@@ -1,4 +1,4 @@
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { formatPrice } from '@/lib/format'
 
 const W = 300
@@ -16,7 +16,7 @@ export async function EarningsChart({
   points: Array<{ day: string; earnings: number }>
   currency: string
 }) {
-  const [t, format] = await Promise.all([getTranslations('sales'), getFormatter()])
+  const [t, format, locale] = await Promise.all([getTranslations('sales'), getFormatter(), getLocale()])
   const max = Math.max(...points.map((p) => p.earnings), 0)
   const step = points.length > 1 ? W / (points.length - 1) : W
   const y = (v: number) => (max === 0 ? H : H - (v / max) * H)
@@ -24,7 +24,7 @@ export async function EarningsChart({
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)},${y(p.earnings).toFixed(1)}`)
     .join(' ')
   const dayLabel = (day: string) => format.dateTime(new Date(`${day}T12:00:00Z`), { day: 'numeric', month: 'short' })
-  const money = (cents: number) => formatPrice(cents, currency)
+  const money = (cents: number) => formatPrice(cents, currency, locale)
 
   return (
     <figure className="flex flex-col gap-2">
