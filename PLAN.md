@@ -58,7 +58,8 @@ docs/DEPLOY.md              Ploi setup and deploy script
 | M4 | Webhook writes in `db.transaction`; idempotency per D11. Built in two parts (cookbooks, then subscriptions); inline prices; one-tap success sign-in; withdrawal waiver moved here from M6 (D23); one order per subscription invoice, Customer Portal per subscription moved here from M6 (D24) |
 | M6 | Waiver checkbox and Customer Portal already done in M4. Built in two parts (money, then legal and privacy). Also: test a backup restore |
 | M7 | Discount codes use Stripe Coupons only, no Promotion Codes (D28). Built in three parts (money, reviews and email, AI import) |
-| M5, M8 | As spec |
+| M8 | Built in three parts (PDF and preview images; PWA, dark mode and speed; German) |
+| M5 | As spec |
 
 ---
 
@@ -78,7 +79,55 @@ Order matters: each step unblocks the next. **You** = Ploi, DNS or a provider da
 10. [ ] **Me + you:** Stripe plugin: authenticate `plugin:stripe:stripe` via `/mcp`, then I run the integration planner and review M3 against it.
 11. [ ] **Me + you:** M3 acceptance on cookdrop.app with Stripe test data (onboarding → "Payouts ready"; abandon → "Finish setup" → resume; Express Dashboard opens). Then M3 is done and M4 (checkout, tax, transfers) starts.
 
-## Current milestone: M7 Creator growth tools
+## Current milestone: M8 Polish: PDF, PWA, performance, German
+
+**Goal:** a buyer downloads their whole cookbook as a PDF in one tap, opens recipes they've seen before with no signal, and installs Cookdrop on their home screen. Links shared on Instagram or WhatsApp show a proper preview card, the app is fast on a mid-range phone, and it speaks German.
+
+Built in three parts. **Part 1:** PDF export and Open Graph images. **Part 2:** PWA and offline, dark mode for the buyer app (spec: design table), performance pass (Lighthouse). **Part 3:** German. How the language is chosen (a setting, the browser's language, or both) is decided with you before part 3, because it changes how public pages are cached.
+
+### Decisions for part 1 (logged as D32 in DECISIONS.md)
+
+- **Route:** `GET /api/pdf/<productId>`, signed in. It works for anyone who can open the product (the library's access rule) and for the creator who owns it, so they can check how it looks. It includes published recipes only, in the product's order.
+- **One file per buyer and cookbook:** the footer says "Licensed to <buyer's email>" (spec), so the file can't be shared between buyers. It's cached in storage at `pdf/<product>/<user>-<version>.pdf`. The version is a hash of everything printed: the product, each recipe's `updated_at`, the creator's name, handle and links, and the buyer's email. Any change makes a new file, and the old one is deleted.
+- **`pdf_exports` table** (user, product, path, version), with no foreign keys (like `uploads`, D20), so rows outlive deleted accounts and products. After each new file, a sweep deletes files whose user or product is gone or whose access ended (refund, lapsed subscription). Account deletion runs the same sweep. No cron job.
+- **Limits:** 10 new files per user per hour (downloading a cached file doesn't count). Two taps on the same cookbook share one build (in-process single flight).
+- **Photos** are read from storage and converted to JPEG at most 1000 px wide by sharp (react-pdf can't read WebP), 4 at a time.
+- **Fonts:** Inter and Fraunces as TTF files in `assets/fonts` (SIL Open Font License), used by both the PDF and the Open Graph images. Full Inter, so fractions like ⅓ print.
+- **Layout (spec):** a cover (cover photo, title, creator), contents with page numbers, one recipe per page (photo, time and servings, ingredients as written, numbered steps with timers), and a last page with the creator's links. Footer on every page: "Licensed to …" and the page number. Page numbers come from a first, silent render pass.
+- **Button:** "Download PDF" on the cookbook in `/library`. The product page already says "Includes a PDF".
+- **Open Graph images:** generated `opengraph-image` routes for the storefront (cover, round avatar, name, `cookdrop.app/@handle`) and the product page (cover, title, creator, price). 1200×630 PNG, cached with the creator's cache tag so a profile edit updates them. They replace today's `openGraph.images` (the raw WebP cover, which some apps don't show).
+
+### Files (part 1)
+
+- **DB:** migration `0012_m8_pdf_exports`.
+- **PDF:** `lib/pdf/document.tsx` (react-pdf layout, pure: takes data and returns a buffer), `lib/pdf/export.ts` (version, cache, single flight, photos), `lib/dal/pdf.ts` (what to print, the exports table, the sweep), `app/api/pdf/[productId]/route.ts`.
+- **OG:** `lib/og.tsx` (shared card and image loading), `app/c/[handle]/opengraph-image.tsx`, `app/c/[handle]/[product]/opengraph-image.tsx`.
+- **Other:** `assets/fonts/*`, the button on `app/library/[productId]/page.tsx`, the sweep in account deletion.
+
+### Tests (part 1)
+
+- **Unit:** version hash (changes with each input and stays the same otherwise), file name.
+- **DB:** who may download (buyer, other buyer, anonymous, owner, refunded buyer); first download builds and stores, second serves the cache; a recipe edit or email change builds a new file and deletes the old one; the sweep; the hourly limit. A 35-recipe cookbook with photos builds in under 20 s (acceptance).
+- **E2E:** a buyer downloads the PDF from the library (it's a PDF, with the title); a stranger gets refused; storefront and product pages link a 1200×630 PNG Open Graph image.
+
+Part 1 built and tested automatically (2027-01-02): 465 unit/DB tests (new: version hash; who may download, build then cache, rebuild on a recipe or email change with the old file deleted, the sweep, the hourly limit, and the 35-recipe acceptance test: about 4.5 s with photos); E2E 78/78 on both profiles (new: a buyer downloads the PDF from the library, another buyer gets 404, signed out goes to log in; storefront and product pages link a 1200×630 PNG preview). PDF pages and preview cards checked by eye; the button checked at 375 px.
+
+**Before deploying part 1:** nothing to set up; the deploy runs migration `0012_m8_pdf_exports` and installs `@react-pdf/renderer`.
+
+**Manual run on cookdrop.app:** open a bought cookbook in `/library` on a phone and tap "Download PDF": the file opens with the cover, contents with page numbers, one recipe per page with photos, the creator's links last, and "Licensed to <your email>" with page numbers in every footer. Tap again: it comes at once (cached). Paste a storefront link and a cookbook link into WhatsApp or an Instagram DM: the preview shows the cover, avatar and name (or the cookbook title and price).
+
+### Part 2 and 3 (planned in detail when they start)
+
+- **Part 2:** `manifest.ts` (name, icons 192, 512 and maskable, theme colour, standalone, start URL `/library`); a service worker (Serwist, D10) that caches the app shell and every recipe page and photo the buyer opens, cleared on logout; an "Add to home screen" hint after the second visit (iOS: Share → Add to Home Screen); dark mode for the buyer app and cook mode (storefronts stay light); Lighthouse mobile ≥ 90 performance and ≥ 95 accessibility on storefront, product and recipe page.
+- **Part 3:** `messages/de.json` in full (emails and PDF included; legal texts marked for the lawyer), German aisle keywords for the shopping list, the language choice.
+
+### Acceptance (from spec)
+
+- [ ] Lighthouse mobile: Performance ≥ 90, Accessibility ≥ 95 on storefront, product page and recipe page (part 2)
+- [ ] A previously opened recipe works in flight mode (part 2)
+- [x] The PDF of a 35-recipe cookbook generates in under 20 seconds and is cached (part 1): `tests/db/pdf.test.ts`, about 4.5 s with photos
+
+## M7 Creator growth tools (built; manual acceptance pending)
 
 **Goal:** creators grow sales on their own: discount codes they can drop into a reel (`?code=`), a sales dashboard whose totals match the orders table, reviews on product pages, the creator emails, and a pasted reel caption that becomes a recipe draft.
 

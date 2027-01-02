@@ -1,5 +1,6 @@
 import 'server-only'
 import sharp from 'sharp'
+import { getObject } from '@/lib/storage'
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 const MAX_EDGE = 1600
@@ -32,4 +33,24 @@ export async function toWebp(input: Buffer): Promise<{ ok: true; data: Buffer } 
     if (data.byteLength <= TARGET_BYTES || quality === 50) return { ok: true, data }
   }
   throw new Error('unreachable')
+}
+
+/**
+ * A stored image (WebP) as a JPEG at most `width` px wide, for renderers that can't read WebP
+ * (the cookbook PDF, Open Graph images). Null if the file is missing or can't be read.
+ */
+export async function storedImageAsJpeg(path: string | null, width: number): Promise<Buffer | null> {
+  if (!path) return null
+  try {
+    const file = await getObject(path)
+    if (!file) return null
+    const input = Buffer.from(await new Response(file.body).arrayBuffer())
+    return await sharp(input, { limitInputPixels: 50_000_000 })
+      .resize({ width, withoutEnlargement: true })
+      .jpeg({ quality: 72, mozjpeg: true })
+      .toBuffer()
+  } catch (error) {
+    console.warn('[images] could not read stored image', error instanceof Error ? error.name : 'unknown')
+    return null
+  }
 }

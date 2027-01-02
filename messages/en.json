@@ -95,7 +95,8 @@
     "importLimit": "You've used today's 50 imports. Try again tomorrow.",
     "importFailed": "Couldn't read a recipe from this text. Check it and try again, or fill the recipe in by hand.",
     "captionEmpty": "Paste a caption or transcript first.",
-    "captionTooLong": "That's too long. Paste up to 10,000 characters."
+    "captionTooLong": "That's too long. Paste up to 10,000 characters.",
+    "pdfLimit": "You've made a lot of PDFs in the last hour. Try again later."
   },
   "home": {
     "title": "Sell your recipes from your link in bio",
@@ -1066,5 +1067,18 @@
     "replyHint": "Shown under the review. You can reply once and can't edit it later.",
     "sendReply": "Post reply",
     "yourReply": "Your reply"
+  },
+  "pdf": {
+    "download": "Download PDF",
+    "downloadHint": "The whole cookbook, ready to print.",
+    "by": "by {name}",
+    "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
+    "contents": "Contents",
+    "ingredients": "Ingredients",
+    "method": "Method",
+    "serves": "Serves {count}",
+    "licensedTo": "Licensed to {email}",
+    "moreFrom": "More from {name}",
+    "page": "{n} / {total}"
   }
 }

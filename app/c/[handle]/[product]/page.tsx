@@ -12,7 +12,6 @@ import { BuyBar, BuyBarSkeleton } from '@/components/checkout/buy-bar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Brand, PublicSkeleton } from '@/components/storefront/brand'
-import { assetUrl } from '@/lib/assets'
 import { formatDuration, formatPrice, totalMinutes } from '@/lib/format'
 import { decodeParam, productData, reviewsData } from '../../data'
 
@@ -22,12 +21,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle, product } = await params
   const data = await productData(decodeParam(handle), decodeParam(product))
   if (!data) return { title: (await getTranslations('product'))('notFoundTitle'), robots: { index: false } }
-  const image = assetUrl(data.product.coverPath)
   return {
     title: `${data.product.title} · ${data.creator.displayName}`,
     description: data.product.description ?? undefined,
     alternates: { canonical: `/@${data.creator.handle}/${data.product.slug}` },
-    openGraph: { images: image ? [image] : undefined },
   }
 }
 

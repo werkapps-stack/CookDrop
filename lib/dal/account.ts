@@ -19,6 +19,7 @@ import { DELETE_LINK_TTL_SECONDS } from '@/lib/config'
 import { db } from '@/lib/db'
 import { closeRecipientAccount } from '@/lib/stripe/connect'
 import { cancelSubscription } from '@/lib/stripe/subscriptions'
+import { sweepPdfExports } from './pdf'
 import { purgeDeletedCreatorsFiles } from './uploads'
 import type { Viewer } from './viewer'
 
@@ -147,9 +148,13 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   })
 
   // The account is gone either way; files that fail stay recorded and the next run retries them.
-  await purgeDeletedCreatorsFiles().catch((error) =>
-    console.warn('[account] file purge failed', error instanceof Error ? error.name : 'unknown'),
-  )
+  // Cookbook PDFs carry the buyer's email (D32): the user's own, and buyers' of a deleted creator.
+  const purges = [purgeDeletedCreatorsFiles(), sweepPdfExports()]
+  for (const result of await Promise.allSettled(purges)) {
+    if (result.status === 'rejected') {
+      console.warn('[account] file purge failed', result.reason instanceof Error ? result.reason.name : 'unknown')
+    }
+  }
   return {
     ok: true,
     account: {

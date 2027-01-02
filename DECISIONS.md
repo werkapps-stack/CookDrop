@@ -276,3 +276,14 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - Stripe tax code for digital cookbooks and subscriptions: confirm with the Steuerberater (stored in one constant).
 - Legal page details: fill in `LEGAL` in `lib/config.ts` (name, address, phone, VAT ID); the lawyer approves the texts and the no-banner decision (D27).
 - When a creator deletes their account, their subscribers are canceled at once: refund the unused part of the period, or not?
+
+## D32 Cookbook PDF and link preview images (M8 part 1, 2027-01-02)
+
+- **`GET /api/pdf/<product>`**, signed in, for anyone who can open the cookbook (the library rule) and for its creator. Everyone else gets 404; signed out goes to log in. Published recipes only, in the product's order.
+- **One file per buyer and cookbook**, because the footer prints "Licensed to <email>" (spec). Stored at `pdf/<product>/<user>-<random>.pdf`; `pdf_exports` holds the path and a version hash of everything printed (product, each recipe's `updated_at` and order, creator name, handle and links, the buyer's email, the language, a layout number). A change builds a new file and deletes the old one. No foreign keys, like `uploads` (D20): a sweep after each build, and on account deletion, removes files whose user or product is gone or whose access ended. No cron job.
+- **Limits:** 10 new files per user per hour; stored files download freely. Two taps build once (in-process single flight).
+- **Rendering:** `@react-pdf/renderer` (4.9.2). Photos are converted from WebP to JPEG (≤ 1000 px) by sharp, 4 at a time. Fonts are Inter and Fraunces TTFs in `assets/fonts` (SIL OFL), shared with the preview images; full Inter, so ⅓ and ⅔ print. Amounts print as the creator wrote them (the recipe's own servings and units). The contents' page numbers come from a first, silent render pass. A 35-recipe cookbook with photos builds in about 4.5 s locally (spec: under 20 s).
+- **react-pdf quirk:** a line height set on the page hides the fixed footer with page numbers, so the line height sits on a wrapper inside each page.
+- **Links in the PDF** only for `https://` URLs (a creator's links are checked on save, this is a second guard).
+- **Preview images:** `opengraph-image` routes for the storefront (cover, round avatar, name, `cookdrop.app/@handle`) and the product page (cover, title, creator, price), 1200×630 PNG, brand colour when there's no cover. Stored images are converted once and cached (`'use cache'`, paths never change content). They replace the raw WebP cover in `og:image`, which some apps don't show.
+- **Fix on the way:** shopping-list rows added together shared one `created_at`, so their order could change (a test failed once because of it). Rows of one add are now a microsecond apart, in recipe order.

@@ -66,7 +66,15 @@ export async function addRecipeToList(
         .set({ amount: u.amount, unit: u.unit })
         .where(and(eq(shoppingListItems.id, u.id), eq(shoppingListItems.buyerId, userId)))
     if (inserts.length)
-      await tx.insert(shoppingListItems).values(inserts.map((i) => ({ ...i, buyerId: userId, recipeId })))
+      await tx.insert(shoppingListItems).values(
+        // Rows of one insert share now(); a microsecond apart keeps them in recipe order.
+        inserts.map((item, i) => ({
+          ...item,
+          buyerId: userId,
+          recipeId,
+          createdAt: sql`now() + ${i} * interval '1 microsecond'`,
+        })),
+      )
     return 'added'
   })
 }

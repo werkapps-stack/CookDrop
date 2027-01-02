@@ -2,9 +2,11 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import { Download } from 'lucide-react'
 import { z } from 'zod'
 import { PageSkeleton } from '@/components/page-shell'
 import { RecipePhoto } from '@/components/recipe/recipe-photo'
+import { buttonVariants } from '@/components/ui/button'
 import { ReviewForm } from '@/components/reviews/review-form'
 import { Brand } from '@/components/storefront/brand'
 import { RecipeGrid } from '@/components/vault/recipe-grid'
@@ -58,6 +60,23 @@ async function LibraryProduct({ params, searchParams }: Props) {
             <div className="flex flex-col gap-1 px-4 sm:px-0">
               <h1 className="text-[28px] leading-tight">{product.title}</h1>
               <p className="text-sm text-muted-foreground">{t('product.by', { name: product.creatorName })}</p>
+              {found.total > 0 && (
+                // A plain link: the browser downloads the file; no client code needed.
+                <a
+                  href={`/api/pdf/${product.id}`}
+                  download
+                  className={buttonVariants({ variant: 'secondary', className: 'mt-2 self-start' })}
+                  aria-describedby="pdf-hint"
+                >
+                  <Download aria-hidden="true" />
+                  {t('pdf.download')}
+                </a>
+              )}
+              {found.total > 0 && (
+                <p id="pdf-hint" className="text-sm text-muted-foreground">
+                  {t('pdf.downloadHint')}
+                </p>
+              )}
             </div>
           </header>
           <div className="flex flex-col gap-6 px-4 sm:px-0">

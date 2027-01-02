@@ -7,7 +7,6 @@ import { RecipeCard } from '@/components/recipe/recipe-card'
 import { Brand, PublicSkeleton } from '@/components/storefront/brand'
 import { CreatorHeader } from '@/components/storefront/creator-header'
 import { ProductCard } from '@/components/storefront/product-card'
-import { assetUrl } from '@/lib/assets'
 import { LegalLinks } from '@/components/legal-links'
 import { Logo } from '@/components/logo'
 import { APP_NAME } from '@/lib/config'
@@ -17,12 +16,10 @@ export async function generateMetadata({ params }: PageProps<'/c/[handle]'>): Pr
   const data = await storefrontData(decodeParam((await params).handle))
   if (!data) return { title: (await getTranslations('storefront'))('notFoundTitle'), robots: { index: false } }
   const { creator } = data
-  const image = assetUrl(creator.coverPath ?? creator.avatarPath)
   return {
     title: `${creator.displayName} (@${creator.handle})`,
     description: creator.bio ?? undefined,
     alternates: { canonical: `/@${creator.handle}` },
-    openGraph: { images: image ? [image] : undefined },
   }
 }
 

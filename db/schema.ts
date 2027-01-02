@@ -461,6 +461,22 @@ export const reviews = pgTable(
 )
 
 /** Each AI recipe import (spec; DECISIONS D30): what the creator pasted and what came back. */
+/**
+ * Cookbook PDFs in storage, one per buyer and product (DECISIONS D32). No foreign keys, like
+ * `uploads`: a row outlives its user or product until the sweep has deleted the file.
+ */
+export const pdfExports = pgTable(
+  'pdf_exports',
+  {
+    userId: uuid().notNull(),
+    productId: uuid().notNull(),
+    path: text().notNull(),
+    version: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.productId] }), index().on(t.productId)],
+)
+
 export const aiImports = pgTable(
   'ai_imports',
   {

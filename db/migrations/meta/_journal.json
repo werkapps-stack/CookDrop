@@ -85,6 +85,13 @@
       "when": 1798844072280,
       "tag": "0011_m7_ai_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798851410335,
+      "tag": "0012_m8_pdf_exports",
+      "breakpoints": true
     }
   ]
 }
