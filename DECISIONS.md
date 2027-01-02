@@ -297,3 +297,10 @@ Ploi deploy script: `npm ci`, `npm run db:migrate`, `npm run build` (uploads Sen
 - **Formatting:** prices, dates and amounts follow the language (German decimal comma in ingredients). Kitchen units display in German (EL, TL, Prise…); German unit words and ingredient names are understood when parsing and for aisles. Recipes themselves are never translated.
 - **Legal texts** translated into German with the draft notice kept; the privacy text now names the language cookie (at most two cookies, both for features the user asked for, so still no banner).
 
+
+## D34 Navigation: one home per person, account inside the studio (2027-01-02)
+
+- **Home:** a signed-in person's home is `/studio` if they have a storefront, else `/library` (`homePath` in `lib/dal/home.ts`). The proxy sends `/` with a session cookie to `/home`, which redirects there (a dead session's cookies are cleared and the visitor sees the home page). So the logo on every page, `/`, `/login` (which also honours `?next=`) and the magic link all land there, and a signed-in person never sees "Log in".
+- **Creators' account is in the studio** at `/studio/account`, under Profile in the side nav; `/account` redirects creators there (emails and Stripe's return URL keep working). Buyers keep `/account` under the buyer nav. The content is one shared component.
+- **Phones:** the studio's bottom bar has five tabs (Home, Recipes, Products, Sales, Account); Profile, Payouts, Discount codes, Reviews and My library are listed at the top of the Account page, and the Account tab stays lit on those pages. The desktop side nav shows everything, with My library (and Admin for admins) at the bottom.
+- **Log out** lives on the Account page only (it was also on the studio home). Creators on buyer pages get a "Studio" button in the header.

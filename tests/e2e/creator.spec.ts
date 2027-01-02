@@ -17,6 +17,7 @@ test('signing up as a creator claims a unique handle', async ({ page }) => {
   await expect(page.getByTestId('creator-link')).toHaveText(`cookdrop.app/@${handle}`)
 
   // Signing in again as a creator lands in the studio.
+  await page.getByRole('navigation', { name: 'Studio', exact: true }).getByRole('link', { name: 'Account' }).click()
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page).toHaveURL('/')
   await logIn(page, email)

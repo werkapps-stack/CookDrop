@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { StudioPage, PageHeader } from '@/components/page-header'
 import { PageSkeleton } from '@/components/page-shell'
-import { SignOutButton } from '@/components/sign-out-button'
 import { ShareLink } from '@/components/share-link'
 import { buttonVariants } from '@/components/ui/button'
 import { APP_DOMAIN } from '@/lib/config'
@@ -38,7 +37,7 @@ async function StudioHome() {
   const main = summary[0]
   return (
     <StudioPage>
-      <PageHeader title={t('title')} action={<SignOutButton />} />
+      <PageHeader title={t('title')} />
       <section className="rounded-xl bg-card p-6 shadow-card">
         <p className="text-sm text-muted-foreground">{t('yourLink')}</p>
         <p className="mt-1 text-lg font-semibold break-all" data-testid="creator-link">

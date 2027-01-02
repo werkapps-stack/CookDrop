@@ -151,7 +151,12 @@
       "products": "Produkte",
       "profile": "Profil",
       "payouts": "Auszahlungen",
-      "sales": "Verkäufe"
+      "sales": "Verkäufe",
+      "account": "Konto",
+      "library": "Meine Bibliothek",
+      "admin": "Admin",
+      "codes": "Rabattcodes",
+      "reviews": "Bewertungen"
     },
     "viewStorefront": "Shop ansehen",
     "quickActions": "Schnellzugriff",
@@ -162,7 +167,8 @@
     "payoutsSetupBody": "Sobald Auszahlungen eingerichtet sind, kannst du Produkte veröffentlichen.",
     "payoutsReview": "Stripe prüft deine Auszahlungsdaten.",
     "newCode": "Neuer Rabattcode",
-    "allSales": "Alle Verkäufe"
+    "allSales": "Alle Verkäufe",
+    "more": "Mehr in deinem Studio"
   },
   "share": {
     "copy": "Link kopieren",
@@ -557,7 +563,8 @@
     "library": "Bibliothek",
     "search": "Suche",
     "shoppingList": "Einkaufsliste",
-    "account": "Konto"
+    "account": "Konto",
+    "studio": "Studio"
   },
   "vault": {
     "servings": "Portionen",

@@ -1,7 +1,7 @@
 import { setPayoutStatusFor } from '../helpers/db'
 import { expect, logIn, test, uniqueEmail, uniqueHandle } from './fixtures'
 
-test('the studio shows where a creator stands with payouts', async ({ page }) => {
+test('the studio shows where a creator stands with payouts', async ({ page, isMobile }) => {
   const handle = uniqueHandle()
   await logIn(page, uniqueEmail(), '/login?next=%2Fstudio%2Fonboarding')
   await page.getByLabel('Your handle').fill(handle)
@@ -37,7 +37,8 @@ test('the studio shows where a creator stands with payouts', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Open Stripe dashboard' })).toBeVisible()
   await page.goto('/studio')
   await expect(page.getByTestId('creator-link')).toBeVisible()
-  await expect(page.getByRole('link', { name: /payout/i })).toHaveCount(1) // only the nav item
+  // No setup card any more: only the side nav item (on phones Payouts is listed under Account).
+  await expect(page.getByRole('link', { name: /payout/i })).toHaveCount(isMobile ? 0 : 1)
 })
 
 test('a friendly message when Stripe is unreachable', async ({ page }) => {

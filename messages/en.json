@@ -151,7 +151,12 @@
       "products": "Products",
       "profile": "Profile",
       "payouts": "Payouts",
-      "sales": "Sales"
+      "sales": "Sales",
+      "account": "Account",
+      "library": "My library",
+      "admin": "Admin",
+      "codes": "Discount codes",
+      "reviews": "Reviews"
     },
     "viewStorefront": "View storefront",
     "quickActions": "Quick actions",
@@ -162,7 +167,8 @@
     "payoutsSetupBody": "You can publish products once payouts are set up.",
     "payoutsReview": "Stripe is checking your payout details.",
     "newCode": "New discount code",
-    "allSales": "All sales"
+    "allSales": "All sales",
+    "more": "More in your studio"
   },
   "share": {
     "copy": "Copy link",
@@ -557,7 +563,8 @@
     "library": "Library",
     "search": "Search",
     "shoppingList": "Shopping list",
-    "account": "Account"
+    "account": "Account",
+    "studio": "Studio"
   },
   "vault": {
     "servings": "Servings",

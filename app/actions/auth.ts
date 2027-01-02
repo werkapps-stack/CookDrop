@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ActionResult } from '@/lib/action-result'
 import { auth } from '@/lib/auth'
+import { homePath } from '@/lib/dal/home'
 import { getLocaleChoice, noteSeenLocale } from '@/lib/dal/locale'
 import { clientIp, rateLimit } from '@/lib/dal/rate-limit'
 import { LOCALE_COOKIE, localeCookieOptions } from '@/lib/i18n/locale'
@@ -36,18 +37,15 @@ export async function verifyMagicLink(token: string, next: string | undefined): 
     return { ok: false, error: 'linkInvalid' }
   }
 
-  let role: string
   let userId: string
   try {
     const result = await auth.api.magicLinkVerify({ query: { token }, headers: await headers() })
-    // Better Auth's verify result type omits additionalFields; `role` is present at runtime (lib/auth.ts).
-    role = (result.user as typeof result.user & { role: string }).role
     userId = result.user.id
   } catch {
     return { ok: false, error: 'linkInvalid' }
   }
   await syncLocale(userId)
-  redirect(safePath(next, role === 'creator' ? '/studio' : '/library'))
+  redirect(safePath(next, await homePath(userId)))
 }
 
 /**

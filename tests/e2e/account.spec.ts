@@ -9,8 +9,9 @@ test('a creator deletes their account from an emailed link', async ({ page, brow
   await page.getByRole('button', { name: 'Claim my link' }).click()
   await expect(page).toHaveURL('/studio', { timeout: 20_000 })
 
-  await page.goto('/studio/profile')
-  await page.getByRole('link', { name: 'Account' }).click()
+  // The account sits in the studio nav, under Profile; the studio nav stays.
+  await page.getByRole('navigation', { name: 'Studio', exact: true }).getByRole('link', { name: 'Account' }).click()
+  await expect(page).toHaveURL('/studio/account')
   await expect(page.getByText(`your storefront cookdrop.app/@${handle},`)).toBeVisible()
   await page.getByRole('button', { name: 'Email me a confirmation link' }).click()
   await expect(page.getByRole('status')).toContainText('Check your email')

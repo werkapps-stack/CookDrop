@@ -1,3 +1,4 @@
+import { getSessionCookie } from 'better-auth/cookies'
 import { NextResponse, type NextRequest } from 'next/server'
 import { LOCALE_COOKIE, LOCALES, pickLocale } from '@/lib/i18n/locale'
 
@@ -9,6 +10,8 @@ import { LOCALE_COOKIE, LOCALES, pickLocale } from '@/lib/i18n/locale'
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  // Signed in: the logo and "/" open the studio or the library (app/[locale]/home/route.ts).
+  if (pathname === '/' && getSessionCookie(request)) return NextResponse.redirect(new URL('/home', request.url))
   const first = pathname.split('/')[1] ?? ''
   if ((LOCALES as readonly string[]).includes(first)) return NextResponse.next()
 
